@@ -56,11 +56,15 @@ const DEFAULT_VIEWS = [
 ];
 
 export function getProductPhotos(p: Product): ProductPhoto[] {
-  if (p.photos && p.photos.length > 0) return p.photos;
-  return DEFAULT_VIEWS.map((v, i) => ({
-    src: i === 0 ? p.imagen : null,
-    alt: `${p.nombre} ${p.modelo} — ${v}`,
-  }));
+  // Solo devolvemos fotos reales (con src). Si el producto no tiene fotos
+  // cargadas, mostramos un unico slot con la imagen principal — o, si tampoco
+  // la hay, un slot vacio para que el visor muestre el placeholder.
+  const customs = (p.photos ?? []).filter((ph) => !!ph.src);
+  if (customs.length > 0) return customs;
+  if (p.imagen) {
+    return [{ src: p.imagen, alt: `${p.nombre} ${p.modelo} — ${DEFAULT_VIEWS[0]}` }];
+  }
+  return [{ src: null, alt: `${p.nombre} ${p.modelo} — ${DEFAULT_VIEWS[0]}` }];
 }
 
 export function getViewName(p: Product, index: number): string {

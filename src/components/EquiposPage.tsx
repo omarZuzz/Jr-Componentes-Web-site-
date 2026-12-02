@@ -4,34 +4,23 @@
 // despues (fase posterior con meta description por producto).
 
 import { useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useProductView } from './ProductView/ProductViewContext';
 import { useProducts } from '../lib/hooks/useLandingData';
 import Landing from '../Landing';
 
 export default function EquiposPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { openProduct, closeProduct, product } = useProductView();
+  const { openProduct, closeProduct } = useProductView();
   const { data: products = [], isLoading } = useProducts();
-  const navigate = useNavigate();
 
-  // Abre el ProductView cuando conocemos el producto.
+  // Abre el ProductView cuando conocemos el producto. El cierre y la
+  // navegacion a / los maneja el propio contexto (closeProduct).
   useEffect(() => {
     if (!slug || isLoading) return;
     const found = products.find((p) => p.id === slug);
     if (found) openProduct(found.id);
   }, [slug, isLoading, products, openProduct]);
-
-  // Al cerrar el dialog, volver a /.
-  useEffect(() => {
-    if (product === null && !isLoading) {
-      // evitamos navegar durante el primer render antes de abrir
-      const t = window.setTimeout(() => {
-        if (window.location.pathname.startsWith('/equipos/')) navigate('/');
-      }, 0);
-      return () => window.clearTimeout(t);
-    }
-  }, [product, isLoading, navigate]);
 
   // Titulo y meta por producto (cuando se carga).
   useEffect(() => {

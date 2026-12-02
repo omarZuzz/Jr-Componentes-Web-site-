@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { type Product } from '../../data/products';
 import { useProducts } from '../../lib/hooks/useLandingData';
 
@@ -26,14 +27,28 @@ export function ProductViewProvider({ children }: { children: ReactNode }) {
   const { data: products = [] } = useProducts();
   const [id, setId] = useState<string | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const navigate = useNavigate();
 
-  const openProduct = useCallback((pid: string) => {
-    const el = document.activeElement as HTMLElement | null;
-    if (el && el !== document.body) returnFocusRef.current = el;
-    setId(pid);
-  }, []);
+  const openProduct = useCallback(
+    (pid: string) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && el !== document.body) returnFocusRef.current = el;
+      setId(pid);
+      // Refleja la ficha en la URL para poder compartir el enlace.
+      const target = `/equipos/${pid}`;
+      if (window.location.pathname !== target) {
+        navigate(target);
+      }
+    },
+    [navigate],
+  );
 
-  const closeProduct = useCallback(() => setId(null), []);
+  const closeProduct = useCallback(() => {
+    setId(null);
+    if (window.location.pathname.startsWith('/equipos/')) {
+      navigate('/');
+    }
+  }, [navigate]);
 
   // Al cerrar, devolver el foco al elemento que lo tenía (tarjeta del
   // catálogo). Si el elemento ya no existe (p. ej. tras navegación),

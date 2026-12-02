@@ -94,6 +94,40 @@ function Dialog({
     onClose();
   }, [addItem, product.id, onClose, getTriggerEl]);
 
+  const [shareState, setShareState] = useState<'idle' | 'ok' | 'err'>('idle');
+  const onShare = useCallback(async () => {
+    const url = `${window.location.origin}/equipos/${product.id}`;
+    const title = `${product.nombre} ${product.modelo} · JR Componentes`;
+    try {
+      // En móvil (y navegadores que soportan Share API) abre el diálogo nativo.
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title, text: product.descripcion, url });
+          return;
+        } catch {
+          // Si el usuario cancela, caemos al copiado silenciosamente.
+        }
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setShareState('ok');
+      window.setTimeout(() => setShareState('idle'), 1800);
+    } catch {
+      setShareState('err');
+      window.setTimeout(() => setShareState('idle'), 2200);
+    }
+  }, [product.id, product.nombre, product.modelo, product.descripcion]);
+
   return (
     <div
       ref={dialogRef}
@@ -155,33 +189,78 @@ function Dialog({
             {product.nombre} {product.modelo}
           </span>
         </nav>
-        <button
-          type="button"
-          aria-label="Cerrar ficha"
-          onClick={onClose}
-          className="flex items-center justify-center cursor-pointer"
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: '50%',
-            border: '1px solid #6E6D6D',
-            background: '#202020',
-            color: '#fff',
-          }}
-        >
-          <svg
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="2.2"
-            strokeLinecap="round"
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onShare}
+            aria-label="Copiar enlace a esta ficha"
+            title="Copiar enlace a esta ficha"
+            className="flex items-center gap-2 cursor-pointer font-antonio font-bold text-white"
+            style={{
+              background: shareState === 'ok' ? '#1F6F3A' : '#403F3F',
+              border: `1px solid ${shareState === 'ok' ? '#2E9655' : '#6E6D6D'}`,
+              borderRadius: 999,
+              padding: '8px 16px',
+              fontSize: 'max(13px, calc(16 * var(--u)))',
+              letterSpacing: '0.02em',
+              transition: 'background .15s ease, border-color .15s ease',
+            }}
           >
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
+            {shareState === 'ok' ? (
+              <>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12l5 5 9-11" />
+                </svg>
+                ENLACE COPIADO
+              </>
+            ) : shareState === 'err' ? (
+              <>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF6B7D" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 8v5M12 17v.01" />
+                  <circle cx="12" cy="12" r="9" />
+                </svg>
+                NO SE PUDO COPIAR
+              </>
+            ) : (
+              <>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4" />
+                </svg>
+                COMPARTIR
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            aria-label="Cerrar ficha"
+            onClick={onClose}
+            className="flex items-center justify-center cursor-pointer"
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: '50%',
+              border: '1px solid #6E6D6D',
+              background: '#202020',
+              color: '#fff',
+            }}
+          >
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#fff"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {/* Bloque principal */}
