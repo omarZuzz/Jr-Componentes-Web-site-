@@ -24,7 +24,8 @@ import { buildWhatsAppUrl } from '../../quote/whatsapp';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { useUnits } from '../../units/UnitsContext';
 import { useSubmitQuote } from '../../lib/hooks/useSubmitQuote';
-import { adminLocations } from '../../lib/api/locations';
+import { resolveLocationIdByCity } from '../../lib/api/locations';
+import { resolveProductIdsBySlug } from '../../lib/api/products';
 
 const SUBTITLE_TAIL = '· Certificado ISO 17025';
 const GRAY = '#C1BEBE';
@@ -116,26 +117,18 @@ export default function QuoteDrawer() {
     [items, modality, branch, PRODUCTS],
   );
 
-  // Resuelve la sede elegida (branch) al location_id correspondiente,
-  // emparejando por nombre de ciudad. En modo mock se consulta la coleccion
-  // local; en modo supabase la tabla locations.
-  const resolveLocationId = (b: Branch | null): string | null => {
-    if (!b) return null;
-    const city = BRANCH_LABEL[b];
-    const found = adminLocations.list().find(
-      (l) => l.city.toLowerCase() === city.toLowerCase(),
-    );
-    return found?.id ?? null;
-  };
-
   const onSubmit = useCallback(
     async (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       const fd = new FormData(e.currentTarget);
+      const [location_id, productIdBySlug] = await Promise.all([
+        resolveLocationIdByCity(branch ? BRANCH_LABEL[branch] : null),
+        resolveProductIdsBySlug(resolved.map(({ item }) => item.productId)),
+      ]);
       const result = await submit({
         source: 'cotizador',
         modality: modality ?? null,
-        location_id: resolveLocationId(branch),
+        location_id,
         branch_name_snapshot: branch ? BRANCH_LABEL[branch] : null,
         rut: String(fd.get('rut') ?? '').trim() || null,
         name_role: String(fd.get('nombre') ?? '').trim(),
@@ -145,7 +138,7 @@ export default function QuoteDrawer() {
         details: String(fd.get('detalle') ?? '').trim() || null,
         website: String(fd.get('website') ?? ''),
         items: resolved.map(({ item, product }, i) => ({
-          product_id: item.productId,
+          product_id: productIdBySlug.get(item.productId) ?? null,
           product_name: `${product.nombre} ${product.modelo}`.trim(),
           sort_order: i,
         })),

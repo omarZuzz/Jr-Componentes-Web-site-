@@ -30,8 +30,8 @@ export default function ProductCard({ product, units, onUnits }: Props) {
         padding: 'calc(16*var(--u)) calc(24*var(--u)) calc(22*var(--u))',
       }}
     >
-      <div className="flex gap-x-u-[14] items-start">
-        <h3 className="m-0 pl-u-[14] font-antonio font-bold leading-[1.25] text-white flex-none text-umin-[22/30]">
+      <div className="flex gap-x-u-[14] items-start min-w-0">
+        <h3 className="m-0 pl-u-[14] font-antonio font-bold leading-[1.25] text-white text-umin-[22/30] min-w-0 break-words" style={{ flex: '1 1 0' }}>
           {product.nombre}
           <br />
           {product.modelo}
@@ -42,8 +42,8 @@ export default function ProductCard({ product, units, onUnits }: Props) {
           style={{ width: '2px', height: 'calc(84*var(--u))' }}
         />
         <p
-          className="m-0 mt-1 font-semibold leading-[1.35] text-white text-umin-[11/14]"
-          style={{ maxWidth: 'calc(176*var(--u))' }}
+          className="m-0 mt-1 font-semibold leading-[1.35] text-white text-umin-[11/14] min-w-0 break-words"
+          style={{ flex: '1 1 0' }}
         >
           {product.descripcion}
         </p>

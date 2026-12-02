@@ -1,18 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useVideos } from '../../lib/hooks/useLandingData';
 import VideoLightbox from './VideoLightbox';
 
-// 3 posiciones: [0] centro, [1] izquierda, [2] derecha
+// 3 posiciones visibles: [0] centro, [1] izquierda, [2] derecha
 const SLOTS = [
   { left: '31.76%', top: '21.33%', width: '36.94%', height: '63.87%' },
   { left: '0%',     top: '28%',    width: '29.46%', height: '51.66%' },
   { left: '70.77%', top: '28%',    width: '29.23%', height: '50.68%' },
 ];
+const AUTO_ADVANCE_MS = 5000;
 
 export default function VideoReel() {
   const { data: REEL_VIDEOS = [] } = useVideos();
   const [center, setCenter] = useState(0);
   const [lightbox, setLightbox] = useState(-1);
+  const n = REEL_VIDEOS.length;
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (n < 2 || lightbox >= 0) return;
+    timerRef.current = window.setInterval(() => {
+      setCenter((c) => (c + 1) % n);
+    }, AUTO_ADVANCE_MS);
+    return () => {
+      if (timerRef.current !== null) window.clearInterval(timerRef.current);
+    };
+  }, [n, lightbox]);
 
   return (
     <section
@@ -108,7 +121,8 @@ export default function VideoReel() {
           />
 
           {REEL_VIDEOS.map((v, i) => {
-            const off = (i - center + 3) % 3;
+            const off = n > 0 ? (i - center + n) % n : 0;
+            if (off >= SLOTS.length) return null;
             const slot = SLOTS[off];
             const isCenter = off === 0;
             const label = isCenter
