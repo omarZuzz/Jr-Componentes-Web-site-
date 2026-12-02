@@ -5,6 +5,7 @@ import { makeMockCollection, MOCK_KEYS } from './_mock/collection';
 import { seedAllies } from './_mock/seed';
 import type { AllyRow } from '../../types/database';
 import type { Ally } from '../../data/allies';
+import { storageUrl } from '../storage';
 
 const mock = makeMockCollection<AllyRow>(MOCK_KEYS.allies, seedAllies);
 
@@ -19,7 +20,7 @@ const LOGO_WIDTH: Record<string, number> = {
 function toUI(row: AllyRow): Ally {
   return {
     id: row.id,
-    logo: row.logo_path ?? '',
+    logo: storageUrl(row.logo_path),
     logoAlt: row.name,
     logoWidth: LOGO_WIDTH[row.name] ?? 200,
     title: row.title,

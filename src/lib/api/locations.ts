@@ -32,6 +32,29 @@ export async function listPublished(): Promise<Location[]> {
   return (data as LocationRow[]).map(toUI);
 }
 
+// Resuelve el id de una sede por nombre de ciudad, consultando la fuente real.
+// En modo mock busca en la coleccion local; en modo supabase consulta la tabla
+// locations. Devuelve null si no existe o si city es nulo/vacio.
+export async function resolveLocationIdByCity(
+  city: string | null | undefined,
+): Promise<string | null> {
+  const needle = (city ?? '').trim().toLowerCase();
+  if (!needle) return null;
+  if (DATA_SOURCE === 'mock') {
+    const found = mock.list().find((l) => l.city.toLowerCase() === needle);
+    return found?.id ?? null;
+  }
+  const sb = getSupabase();
+  const { data, error } = await sb
+    .from('locations')
+    .select('id,city')
+    .ilike('city', needle)
+    .limit(1);
+  if (error) throw new Error(error.message);
+  const row = (data as Pick<LocationRow, 'id' | 'city'>[])[0];
+  return row?.id ?? null;
+}
+
 export const adminLocations = {
   list: () => mock.list(),
   getById: (id: string) => mock.getById(id),

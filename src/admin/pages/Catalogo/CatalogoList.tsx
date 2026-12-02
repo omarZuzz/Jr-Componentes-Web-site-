@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   DndContext,
@@ -19,7 +19,8 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { toast } from 'sonner';
 import { adminProducts, adminProductPhotos } from '../../../lib/api/products';
-import type { ProductRow, BrandRow, ProductCategoryRow } from '../../../types/database';
+import { storageUrl } from '../../../lib/storage';
+import type { ProductRow, ProductPhotoRow, BrandRow, ProductCategoryRow } from '../../../types/database';
 import { useAdmin } from '../../auth/AdminProvider';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Switch from '../../components/Switch';
@@ -36,9 +37,33 @@ export default function CatalogoList() {
   const [tick, setTick] = useState(0);
   const forceRefresh = () => setTick((t) => t + 1);
 
-  const products = useMemo(() => adminProducts.list(), [tick]);
-  const brands = useMemo(() => adminProducts.brands(), [tick]);
-  const categories = useMemo(() => adminProducts.categories(), [tick]);
+  const [products, setProducts] = useState<ProductRow[]>([]);
+  const [brands, setBrands] = useState<BrandRow[]>([]);
+  const [categories, setCategories] = useState<ProductCategoryRow[]>([]);
+  const [photosByProduct, setPhotosByProduct] = useState<Map<string, ProductPhotoRow[]>>(() => new Map());
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [ps, bs, cs] = await Promise.all([
+          adminProducts.list(),
+          adminProducts.brands(),
+          adminProducts.categories(),
+        ]);
+        if (cancelled) return;
+        setProducts(ps);
+        setBrands(bs);
+        setCategories(cs);
+        const photos = await adminProductPhotos.listForMany(ps.map((p) => p.id));
+        if (cancelled) return;
+        setPhotosByProduct(photos);
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : 'Error al cargar catálogo');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [tick]);
 
   const [tab, setTab] = useState<Tab>('todos');
   const [q, setQ] = useState('');
@@ -84,7 +109,7 @@ export default function CatalogoList() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  function onDragEnd(e: DragEndEvent) {
+  async function onDragEnd(e: DragEndEvent) {
     const { active, over } = e;
     if (!over || active.id === over.id) return;
     const ids = filtered.map((p) => p.id);
@@ -92,27 +117,37 @@ export default function CatalogoList() {
     const newIndex = ids.indexOf(String(over.id));
     if (oldIndex < 0 || newIndex < 0) return;
     const nextOrder = arrayMove(ids, oldIndex, newIndex);
-    // Reordena todo el conjunto: a los que no estan en la vista los mantenemos
-    // detras conservando su orden.
     const outOfView = products
       .filter((p) => !ids.includes(p.id))
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((p) => p.id);
-    adminProducts.reorder([...nextOrder, ...outOfView]);
-    forceRefresh();
-    toast.success('Orden actualizado');
+    try {
+      await adminProducts.reorder([...nextOrder, ...outOfView]);
+      forceRefresh();
+      toast.success('Orden actualizado');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo reordenar');
+    }
   }
 
-  function togglePublished(p: ProductRow) {
-    adminProducts.setPublished(p.id, !p.published);
-    forceRefresh();
-    toast.success(`${p.name} ${!p.published ? 'publicado' : 'pasa a borrador'}`);
+  async function togglePublished(p: ProductRow) {
+    try {
+      await adminProducts.setPublished(p.id, !p.published);
+      forceRefresh();
+      toast.success(`${p.name} ${!p.published ? 'publicado' : 'pasa a borrador'}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo cambiar el estado');
+    }
   }
-  function toggleFeatured(p: ProductRow) {
-    adminProducts.update(p.id, { featured: !p.featured });
-    forceRefresh();
+  async function toggleFeatured(p: ProductRow) {
+    try {
+      await adminProducts.update(p.id, { featured: !p.featured });
+      forceRefresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo actualizar');
+    }
   }
-  function duplicate(p: ProductRow) {
+  async function duplicate(p: ProductRow) {
     const taken = new Set(products.map((x) => x.slug));
     const { id: _ignore, ...rest } = p;
     void _ignore;
@@ -123,17 +158,25 @@ export default function CatalogoList() {
       published: false,
       sort_order: p.sort_order + 1,
     };
-    const created = adminProducts.create(copy);
-    forceRefresh();
-    toast.success('Equipo duplicado como borrador');
-    navigate(`/admin/catalogo/${created.id}`);
+    try {
+      const created = await adminProducts.create(copy);
+      forceRefresh();
+      toast.success('Equipo duplicado como borrador');
+      navigate(`/admin/catalogo/${created.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo duplicar');
+    }
   }
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!toDelete) return;
-    adminProducts.remove(toDelete.id);
-    setToDelete(null);
-    forceRefresh();
-    toast.success('Equipo eliminado');
+    try {
+      await adminProducts.remove(toDelete.id);
+      setToDelete(null);
+      forceRefresh();
+      toast.success('Equipo eliminado');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo eliminar');
+    }
   }
 
   function exportCsv() {
@@ -283,6 +326,7 @@ export default function CatalogoList() {
                         product={p}
                         brand={brandById.get(p.brand_id ?? '')}
                         category={catById.get(p.category_id ?? '')}
+                        photos={photosByProduct.get(p.id) ?? []}
                         onEdit={() => navigate(`/admin/catalogo/${p.id}`)}
                         onDuplicate={() => duplicate(p)}
                         onDelete={() => setToDelete(p)}
@@ -323,6 +367,7 @@ function Row({
   product: p,
   brand,
   category,
+  photos,
   onEdit,
   onDuplicate,
   onDelete,
@@ -333,6 +378,7 @@ function Row({
   product: ProductRow;
   brand: BrandRow | undefined;
   category: ProductCategoryRow | undefined;
+  photos: ProductPhotoRow[];
   onEdit: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -342,7 +388,6 @@ function Row({
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: p.id });
 
-  const photos = adminProductPhotos.listFor(p.id);
   const main = photos.find((ph) => ph.is_main) ?? photos[0];
   const photoCountLabel = photos.length === 0
     ? 'Sin fotos'
@@ -403,7 +448,7 @@ function Row({
             }}
           >
             {main ? (
-              <img src={main.path} alt="" style={{ width: 46, height: 46, objectFit: 'contain' }} />
+              <img src={main.path.startsWith('data:') || main.path.startsWith('http') || main.path.startsWith('/') ? main.path : storageUrl(main.path)} alt="" style={{ width: 46, height: 46, objectFit: 'contain' }} />
             ) : (
               <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6E6D6D" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="4" width="18" height="16" rx="2" />

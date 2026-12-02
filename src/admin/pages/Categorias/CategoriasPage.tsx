@@ -1,7 +1,7 @@
 // Gestiona product_categories y brands en una sola pagina con dos listas
 // laterales. No se puede borrar una categoria/marca con equipos asociados.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,8 +12,9 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import Switch from '../../components/Switch';
 import ImageUploadField from '../../components/ImageUploadField';
 import { TextField } from '../../components/Field';
-import { adminProducts } from '../../../lib/api/products';
-import type { ProductCategoryRow, BrandRow } from '../../../types/database';
+import { adminProducts, adminProductCategories, adminProductBrands } from '../../../lib/api/products';
+import { storageUrl } from '../../../lib/storage';
+import type { ProductCategoryRow, BrandRow, ProductRow } from '../../../types/database';
 import { useAdmin } from '../../auth/AdminProvider';
 import { slugify } from '../../lib/slug';
 
@@ -25,9 +26,29 @@ export default function CategoriasPage() {
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
 
-  const products = useMemo(() => adminProducts.list(), [tick]);
-  const categories = useMemo(() => adminProducts.categories().sort((a, b) => a.sort_order - b.sort_order), [tick]);
-  const brands = useMemo(() => adminProducts.brands().sort((a, b) => a.sort_order - b.sort_order), [tick]);
+  const [products, setProducts] = useState<ProductRow[]>([]);
+  const [categories, setCategories] = useState<ProductCategoryRow[]>([]);
+  const [brands, setBrands] = useState<BrandRow[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [ps, cs, bs] = await Promise.all([
+          adminProducts.list(),
+          adminProductCategories.list(),
+          adminProductBrands.list(),
+        ]);
+        if (cancelled) return;
+        setProducts(ps);
+        setCategories([...cs].sort((a, b) => a.sort_order - b.sort_order));
+        setBrands([...bs].sort((a, b) => a.sort_order - b.sort_order));
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : 'Error al cargar');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [tick]);
 
   const catCount = (id: string) => products.filter((p) => p.category_id === id).length;
   const brandCount = (id: string) => products.filter((p) => p.brand_id === id).length;
@@ -35,31 +56,25 @@ export default function CategoriasPage() {
   const [editing, setEditing] = useState<{ kind: Kind; row: ProductCategoryRow | BrandRow | null } | null>(null);
   const [toDelete, setToDelete] = useState<{ kind: Kind; row: ProductCategoryRow | BrandRow; count: number } | null>(null);
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!toDelete) return;
     if (toDelete.count > 0) {
       toast.error('No se puede eliminar: tiene equipos asociados.');
       setToDelete(null);
       return;
     }
-    // Para borrar, necesitamos acceso directo al store mock. Reutilizamos
-    // la API a traves de un update marcando como no-published no basta;
-    // creamos helpers tipados en el admin api si los necesitamos. Por
-    // simplicidad en Fase 5 lo marcamos como oculto (published=false) y
-    // avisamos: la eliminacion dura queda para cuando conectemos Supabase.
-    //
-    // En este momento optamos por eliminar via el mock crudamente.
-    const key = toDelete.kind === 'category'
-      ? 'jr-mock-product-categories'
-      : 'jr-mock-brands';
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const rows = JSON.parse(raw);
-      localStorage.setItem(key, JSON.stringify(rows.filter((r: { id: string }) => r.id !== toDelete.row.id)));
+    try {
+      if (toDelete.kind === 'category') {
+        await adminProductCategories.remove(toDelete.row.id);
+      } else {
+        await adminProductBrands.remove(toDelete.row.id);
+      }
+      toast.success('Eliminado');
+      setToDelete(null);
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo eliminar');
     }
-    toast.success('Eliminado');
-    setToDelete(null);
-    refresh();
   }
 
   return (
@@ -86,7 +101,12 @@ export default function CategoriasPage() {
           onNew={() => setEditing({ kind: 'brand', row: null })}
           onEdit={(r) => setEditing({ kind: 'brand', row: r })}
           onDelete={isAdmin ? (r) => setToDelete({ kind: 'brand', row: r, count: brandCount(r.id) }) : undefined}
-          renderExtra={(r) => (r as BrandRow).logo_path ? <img src={(r as BrandRow).logo_path!} alt="" style={{ width: 40, height: 20, objectFit: 'contain' }} /> : null}
+          renderExtra={(r) => {
+            const lp = (r as BrandRow).logo_path;
+            if (!lp) return null;
+            const src = lp.startsWith('data:') || lp.startsWith('http') || lp.startsWith('/') ? lp : storageUrl(lp);
+            return <img src={src} alt="" style={{ width: 40, height: 20, objectFit: 'contain' }} />;
+          }}
         />
       </div>
 
@@ -208,30 +228,31 @@ function TaxonomyForm({
     if (watch('slug') !== s) setValue('slug', s);
   }
 
-  function onSave(v: FormValues) {
+  async function onSave(v: FormValues) {
     if (existingSlugs.has(v.slug)) { toast.error('Ese slug ya está en uso.'); return; }
     const now = new Date().toISOString();
-    const key = isBrand ? 'jr-mock-brands' : 'jr-mock-product-categories';
-    const raw = localStorage.getItem(key);
-    const rows: Array<Record<string, unknown>> = raw ? JSON.parse(raw) : [];
-    const last = rows.length > 0 ? Number(rows[rows.length - 1].sort_order ?? 0) : 0;
-    if (initial) {
-      const idx = rows.findIndex((r) => r.id === initial.id);
-      if (idx >= 0) {
-        rows[idx] = { ...rows[idx], ...v, updated_at: now };
+    try {
+      if (isBrand) {
+        const payload = { name: v.name, slug: v.slug, published: v.published, logo_path: v.logo_path };
+        if (initial) {
+          await adminProductBrands.update(initial.id, { ...payload, updated_at: now });
+        } else {
+          // sort_order basado en timestamp: evita colisiones aproximadas y ordena.
+          await adminProductBrands.create({ ...payload, sort_order: Math.floor(Date.now() / 1000), created_at: now, updated_at: now } as Omit<BrandRow, 'id'>);
+        }
+      } else {
+        const payload = { name: v.name, slug: v.slug, published: v.published };
+        if (initial) {
+          await adminProductCategories.update(initial.id, { ...payload, updated_at: now });
+        } else {
+          await adminProductCategories.create({ ...payload, sort_order: Math.floor(Date.now() / 1000), created_at: now, updated_at: now } as Omit<ProductCategoryRow, 'id'>);
+        }
       }
-    } else {
-      rows.push({
-        id: crypto.randomUUID(),
-        ...v,
-        sort_order: last + 10,
-        created_at: now,
-        updated_at: now,
-      });
+      toast.success(initial ? 'Actualizado' : 'Creado');
+      onSaved();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar');
     }
-    localStorage.setItem(key, JSON.stringify(rows));
-    toast.success(initial ? 'Actualizado' : 'Creado');
-    onSaved();
   }
 
   return (

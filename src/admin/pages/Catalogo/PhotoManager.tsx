@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -21,6 +21,7 @@ import { adminProductPhotos } from '../../../lib/api/products';
 import { processImageFile } from '../../lib/uploadImage';
 import type { ProductPhotoRow } from '../../../types/database';
 import { DATA_SOURCE } from '../../../lib/dataSource';
+import { storageUrl } from '../../../lib/storage';
 
 type Props = {
   productId: string;
@@ -29,13 +30,25 @@ type Props = {
 
 export default function PhotoManager({ productId, productName }: Props) {
   const [tick, setTick] = useState(0);
-  const photos = adminProductPhotos.listFor(productId);
+  const [photos, setPhotos] = useState<ProductPhotoRow[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const refresh = () => setTick((t) => t + 1);
-  void tick;
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await adminProductPhotos.listFor(productId);
+        if (!cancelled) setPhotos(list);
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : 'Error al cargar fotos');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [productId, tick]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -46,19 +59,22 @@ export default function PhotoManager({ productId, productName }: Props) {
     if (!files || files.length === 0) return;
     setBusy(true);
     try {
+      const current = await adminProductPhotos.listFor(productId);
+      let n = current.length;
       for (const file of Array.from(files)) {
         try {
           const img = await processImageFile(file);
-          const hasAny = adminProductPhotos.listFor(productId).length > 0;
-          adminProductPhotos.create({
+          const hasAny = n > 0;
+          await adminProductPhotos.create({
             product_id: productId,
             path: img.dataUrl, // en supabase sera la ruta del bucket
             alt: `${productName} — foto`,
-            sort_order: adminProductPhotos.listFor(productId).length * 10,
+            sort_order: n * 10,
             is_main: !hasAny,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           });
+          n++;
         } catch (err) {
           toast.error(err instanceof Error ? err.message : 'No se pudo cargar la imagen.');
         }
@@ -71,35 +87,51 @@ export default function PhotoManager({ productId, productName }: Props) {
     }
   }
 
-  function onDragEnd(e: DragEndEvent) {
+  async function onDragEnd(e: DragEndEvent) {
     const { active, over } = e;
     if (!over || active.id === over.id) return;
     const ids = photos.map((p) => p.id);
     const oldIndex = ids.indexOf(String(active.id));
     const newIndex = ids.indexOf(String(over.id));
     if (oldIndex < 0 || newIndex < 0) return;
-    adminProductPhotos.reorder(productId, arrayMove(ids, oldIndex, newIndex));
-    refresh();
-  }
-
-  function remove(ph: ProductPhotoRow) {
-    adminProductPhotos.remove(ph.id);
-    // Si borro la principal, promueve la primera restante.
-    if (ph.is_main) {
-      const rest = adminProductPhotos.listFor(productId);
-      if (rest[0]) adminProductPhotos.setMain(productId, rest[0].id);
+    try {
+      await adminProductPhotos.reorder(productId, arrayMove(ids, oldIndex, newIndex));
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo reordenar');
     }
-    refresh();
   }
 
-  function setMain(ph: ProductPhotoRow) {
-    adminProductPhotos.setMain(productId, ph.id);
-    refresh();
+  async function remove(ph: ProductPhotoRow) {
+    try {
+      await adminProductPhotos.remove(ph.id);
+      if (ph.is_main) {
+        const rest = await adminProductPhotos.listFor(productId);
+        if (rest[0]) await adminProductPhotos.setMain(productId, rest[0].id);
+      }
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo eliminar');
+    }
   }
 
-  function updateAlt(ph: ProductPhotoRow, alt: string) {
-    adminProductPhotos.update(ph.id, { alt });
-    refresh();
+  async function setMain(ph: ProductPhotoRow) {
+    try {
+      await adminProductPhotos.setMain(productId, ph.id);
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo marcar como principal');
+    }
+  }
+
+  async function updateAlt(ph: ProductPhotoRow, alt: string) {
+    try {
+      await adminProductPhotos.update(ph.id, { alt });
+      // Actualiza localmente sin refetch para no romper el input mientras escribe.
+      setPhotos((ps) => ps.map((x) => (x.id === ph.id ? { ...x, alt } : x)));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo actualizar');
+    }
   }
 
   return (
@@ -213,7 +245,7 @@ function PhotoCard({
     <li style={style} ref={setNodeRef}>
       <div style={{ position: 'relative' }}>
         <img
-          src={photo.path}
+          src={photo.path.startsWith('data:') || photo.path.startsWith('http') || photo.path.startsWith('/') ? photo.path : storageUrl(photo.path)}
           alt={photo.alt ?? ''}
           style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', background: '#161616', borderRadius: 8 }}
         />

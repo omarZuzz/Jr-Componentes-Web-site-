@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { format, formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { adminRequests } from '../../../lib/api/requests';
 import { adminProducts } from '../../../lib/api/products';
-import type { QuoteRequestRow, QuoteStatus } from '../../../types/database';
+import type {
+  QuoteRequestItemRow,
+  QuoteRequestRow,
+  QuoteStatus,
+} from '../../../types/database';
 import { WSP_PHONE } from '../../../quote/whatsapp';
 import PageHeader, { btnGhost, btnRed } from '../../components/PageHeader';
 
@@ -28,15 +32,51 @@ const MODALITY_LABEL: Record<string, string> = {
 export default function SolicitudDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [row, setRow] = useState<QuoteRequestRow | null>(null);
+  const [items, setItems] = useState<QuoteRequestItemRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
 
-  const row = useMemo(() => (id ? adminRequests.getById(id) : null), [id, tick]);
-  const items = useMemo(() => (id ? adminRequests.itemsFor(id) : []), [id, tick]);
-  const productsBySlug = useMemo(() => new Map(adminProducts.list().map((p) => [p.id, p])), []);
+  const [productsById, setProductsById] = useState<Map<string, Awaited<ReturnType<typeof adminProducts.list>>[number]>>(() => new Map());
+  useEffect(() => {
+    let cancelled = false;
+    adminProducts.list().then((list) => {
+      if (!cancelled) setProductsById(new Map(list.map((p) => [p.id, p])));
+    }).catch(() => { /* enlace a catálogo es cosmético */ });
+    return () => { cancelled = true; };
+  }, []);
 
-  const [notes, setNotes] = useState<string>(row?.admin_notes ?? '');
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        const [r, its] = await Promise.all([
+          adminRequests.getById(id),
+          adminRequests.itemsFor(id),
+        ]);
+        if (cancelled) return;
+        setRow(r);
+        setItems(its);
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : 'Error al cargar la solicitud');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [id, tick]);
+
+  const [notes, setNotes] = useState<string>('');
   useEffect(() => { setNotes(row?.admin_notes ?? ''); }, [row?.id]);
+
+  if (loading) {
+    return (
+      <div style={{ padding: 20, color: '#A3A1A1' }}>Cargando solicitud…</div>
+    );
+  }
 
   if (!row) {
     return (
@@ -51,25 +91,37 @@ export default function SolicitudDetail() {
     );
   }
 
-  function setStatus(next: QuoteStatus) {
-    const updated = adminRequests.update(row!.id, { status: next });
-    if (updated) {
-      toast.success(`Estado actualizado a “${STATUS_LABEL[next]}”`);
-      refresh();
+  async function setStatus(next: QuoteStatus) {
+    try {
+      const updated = await adminRequests.update(row!.id, { status: next });
+      if (updated) {
+        toast.success(`Estado actualizado a “${STATUS_LABEL[next]}”`);
+        refresh();
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo actualizar');
     }
   }
 
-  function saveNotes() {
-    adminRequests.update(row!.id, { admin_notes: notes });
-    toast.success('Notas guardadas');
-    refresh();
+  async function saveNotes() {
+    try {
+      await adminRequests.update(row!.id, { admin_notes: notes });
+      toast.success('Notas guardadas');
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudieron guardar las notas');
+    }
   }
 
-  function remove() {
+  async function remove() {
     if (!window.confirm('¿Eliminar esta solicitud? No se puede deshacer.')) return;
-    adminRequests.remove(row!.id);
-    toast.success('Solicitud eliminada');
-    navigate('/admin/solicitudes', { replace: true });
+    try {
+      await adminRequests.remove(row!.id);
+      toast.success('Solicitud eliminada');
+      navigate('/admin/solicitudes', { replace: true });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo eliminar');
+    }
   }
 
   const wspText = buildWspMessage(row, items);
@@ -131,7 +183,7 @@ export default function SolicitudDetail() {
               ) : (
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {items.map((it) => {
-                    const linked = it.product_id ? productsBySlug.get(it.product_id) : null;
+                    const linked = it.product_id ? productsById.get(it.product_id) : null;
                     return (
                       <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: '#262626', borderRadius: 10 }}>
                         <span style={{ flex: 1, color: '#F5F5F5', fontWeight: 600, fontSize: 14 }}>
@@ -265,7 +317,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function buildWspMessage(row: QuoteRequestRow, items: ReturnType<typeof adminRequests.itemsFor>): string {
+function buildWspMessage(row: QuoteRequestRow, items: QuoteRequestItemRow[]): string {
   const lines = [`Hola ${row.name_role.split(' ')[0]}, te escribimos de JR Componentes por tu solicitud.`];
   if (items.length) {
     lines.push('', 'Equipos solicitados:');
@@ -276,7 +328,7 @@ function buildWspMessage(row: QuoteRequestRow, items: ReturnType<typeof adminReq
   return lines.join('\n');
 }
 
-function buildEmailBody(row: QuoteRequestRow, items: ReturnType<typeof adminRequests.itemsFor>): string {
+function buildEmailBody(row: QuoteRequestRow, items: QuoteRequestItemRow[]): string {
   return [
     `Hola ${row.name_role.split(' ')[0]},`,
     '',

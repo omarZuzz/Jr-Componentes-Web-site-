@@ -4,6 +4,8 @@
 
 import { MOCK_KEYS } from '../../lib/api/_mock/collection';
 import { seedProducts, seedProductPhotos, seedLocations } from '../../lib/api/_mock/seed';
+import { DATA_SOURCE } from '../../lib/dataSource';
+import { getSupabase } from '../../lib/supabase';
 import type {
   QuoteRequestRow,
   QuoteRequestItemRow,
@@ -60,7 +62,23 @@ function avgSeconds(rows: QuoteRequestRow[]): number | null {
   return totalMs / withResponse.length / 1000;
 }
 
-export function statsSummary(periodDays: number): StatsSummary {
+export async function statsSummary(periodDays: number): Promise<StatsSummary> {
+  if (DATA_SOURCE === 'supabase') {
+    const sb = getSupabase();
+    const { data, error } = await sb.rpc('stats_summary', { period_days: periodDays });
+    if (error) throw new Error(error.message);
+    const d = (data ?? {}) as Partial<StatsSummary> & { avg_response_seconds?: number | string | null; avg_response_seconds_prev?: number | string | null };
+    const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+    return {
+      period_days: Number(d.period_days ?? periodDays),
+      total: Number(d.total ?? 0),
+      total_prev: Number(d.total_prev ?? 0),
+      by_source: (d.by_source ?? {}) as StatsSummary['by_source'],
+      pending: Number(d.pending ?? 0),
+      avg_response_seconds: num(d.avg_response_seconds),
+      avg_response_seconds_prev: num(d.avg_response_seconds_prev),
+    };
+  }
   const requests = readCollection<QuoteRequestRow>(MOCK_KEYS.quote_requests, () => []);
   const now = Date.now();
   const since = now - msFromDays(periodDays);
@@ -87,7 +105,16 @@ export function statsSummary(periodDays: number): StatsSummary {
   };
 }
 
-export function statsTopProducts(periodDays: number, limit = 5): TopProduct[] {
+export async function statsTopProducts(periodDays: number, limit = 5): Promise<TopProduct[]> {
+  if (DATA_SOURCE === 'supabase') {
+    const sb = getSupabase();
+    const { data, error } = await sb.rpc('stats_top_products', {
+      period_days: periodDays,
+      _limit: limit,
+    });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as TopProduct[];
+  }
   const requests = readCollection<QuoteRequestRow>(MOCK_KEYS.quote_requests, () => []);
   const items = readCollection<QuoteRequestItemRow>(MOCK_KEYS.quote_request_items, () => []);
   const products = readCollection<ProductRow>(MOCK_KEYS.products, seedProducts);
@@ -132,7 +159,13 @@ export function statsTopProducts(periodDays: number, limit = 5): TopProduct[] {
   return ranked.slice(0, limit);
 }
 
-export function statsByModality(periodDays: number): ByModality[] {
+export async function statsByModality(periodDays: number): Promise<ByModality[]> {
+  if (DATA_SOURCE === 'supabase') {
+    const sb = getSupabase();
+    const { data, error } = await sb.rpc('stats_by_modality', { period_days: periodDays });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as ByModality[];
+  }
   const requests = readCollection<QuoteRequestRow>(MOCK_KEYS.quote_requests, () => []);
   const since = Date.now() - msFromDays(periodDays);
   const counts: Record<string, number> = {};
@@ -146,7 +179,13 @@ export function statsByModality(periodDays: number): ByModality[] {
     .sort((a, b) => b.requests_count - a.requests_count);
 }
 
-export function statsByBranch(periodDays: number): ByBranch[] {
+export async function statsByBranch(periodDays: number): Promise<ByBranch[]> {
+  if (DATA_SOURCE === 'supabase') {
+    const sb = getSupabase();
+    const { data, error } = await sb.rpc('stats_by_branch', { period_days: periodDays });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as ByBranch[];
+  }
   const requests = readCollection<QuoteRequestRow>(MOCK_KEYS.quote_requests, () => []);
   const locations = readCollection<LocationRow>(MOCK_KEYS.locations, seedLocations);
   const locById = new Map(locations.map((l) => [l.id, l]));

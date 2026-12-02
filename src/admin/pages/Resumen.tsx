@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
   statsSummary,
   statsTopProducts,
@@ -19,17 +20,50 @@ const GREY_TRACK = '#2A2A2A';
 
 type Period = 7 | 30 | 90;
 
+const EMPTY_SUMMARY: StatsSummary = {
+  period_days: 30,
+  total: 0,
+  total_prev: 0,
+  by_source: {},
+  pending: 0,
+  avg_response_seconds: null,
+  avg_response_seconds_prev: null,
+};
+
 export default function Resumen() {
   const [period, setPeriod] = useState<Period>(30);
+  const [summary, setSummary] = useState<StatsSummary>(EMPTY_SUMMARY);
+  const [top, setTop] = useState<TopProduct[]>([]);
+  const [byModality, setByModality] = useState<ByModality[]>([]);
+  const [byBranch, setByBranch] = useState<ByBranch[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Las estadisticas son derivadas y baratas: no hay por que memoizarlas
-  // cross-render salvo para no recalcular cada hover.
-  const summary = useMemo<StatsSummary>(() => statsSummary(period), [period]);
-  const top = useMemo<TopProduct[]>(() => statsTopProducts(period, 5), [period]);
-  const byModality = useMemo<ByModality[]>(() => statsByModality(period), [period]);
-  const byBranch = useMemo<ByBranch[]>(() => statsByBranch(period), [period]);
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    (async () => {
+      try {
+        const [s, t, m, b] = await Promise.all([
+          statsSummary(period),
+          statsTopProducts(period, 5),
+          statsByModality(period),
+          statsByBranch(period),
+        ]);
+        if (cancelled) return;
+        setSummary(s);
+        setTop(t);
+        setByModality(m);
+        setByBranch(b);
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : 'Error al cargar estadísticas');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [period]);
 
-  const empty = summary.total === 0;
+  const empty = !loading && summary.total === 0;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
@@ -78,7 +112,9 @@ export default function Resumen() {
         </div>
       </header>
 
-      {empty ? (
+      {loading ? (
+        <div style={{ padding: 20, color: '#A3A1A1' }}>Cargando estadísticas…</div>
+      ) : empty ? (
         <EmptyState />
       ) : (
         <>

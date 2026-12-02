@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { adminVideos } from '../../../lib/api/videos';
+import { storageUrl } from '../../../lib/storage';
 import type { VideoRow } from '../../../types/database';
 import PageHeader, { btnRed, btnGhost } from '../../components/PageHeader';
 import Drawer from '../../components/Drawer';
@@ -28,33 +29,54 @@ export default function VideosPage() {
   const isAdmin = session?.user.role === 'admin';
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
-  const rows = useMemo(() => adminVideos.list().sort((a, b) => a.sort_order - b.sort_order), [tick]);
+  const [rows, setRows] = useState<VideoRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await adminVideos.list();
+        if (cancelled) return;
+        setRows([...list].sort((a, b) => a.sort_order - b.sort_order));
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : 'Error al cargar videos');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [tick]);
 
   const [editing, setEditing] = useState<VideoRow | null>(null);
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState<VideoRow | null>(null);
 
-  function save(v: FormValues) {
+  async function save(v: FormValues) {
     const now = new Date().toISOString();
     const url = v.video_url?.trim() || null;
-    if (creating) {
-      const last = rows.length > 0 ? rows[rows.length - 1].sort_order : 0;
-      adminVideos.create({
-        title: v.title, poster_path: v.poster_path,
-        video_path: null, video_url: url,
-        published: v.published && !!url,
-        sort_order: last + 10, created_at: now, updated_at: now,
-      });
-      toast.success('Video creado');
-    } else if (editing) {
-      adminVideos.update(editing.id, {
-        title: v.title, poster_path: v.poster_path,
-        video_url: url, published: v.published && !!url,
-        updated_at: now,
-      });
-      toast.success('Video actualizado');
+    try {
+      if (creating) {
+        const last = rows.length > 0 ? rows[rows.length - 1].sort_order : 0;
+        await adminVideos.create({
+          title: v.title, poster_path: v.poster_path,
+          video_path: null, video_url: url,
+          published: v.published && !!url,
+          sort_order: last + 10, created_at: now, updated_at: now,
+        });
+        toast.success('Video creado');
+      } else if (editing) {
+        await adminVideos.update(editing.id, {
+          title: v.title, poster_path: v.poster_path,
+          video_url: url, published: v.published && !!url,
+          updated_at: now,
+        });
+        toast.success('Video actualizado');
+      }
+      setEditing(null); setCreating(false); refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar');
     }
-    setEditing(null); setCreating(false); refresh();
   }
 
   return (
@@ -66,6 +88,9 @@ export default function VideosPage() {
         actions={<button type="button" style={btnRed} onClick={() => { setCreating(true); setEditing(null); }}>+ Nuevo video</button>}
       />
 
+      {loading && (
+        <p style={{ margin: 0, color: '#A3A1A1' }}>Cargando videos…</p>
+      )}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
         {rows.map((r, i) => (
           <li key={r.id} style={{ background: '#202020', border: '1px solid #2F2F2F', borderRadius: 14, padding: 14, display: 'flex', flexDirection: 'column', gap: 10, opacity: r.published ? 1 : 0.8 }}>
@@ -79,7 +104,7 @@ export default function VideosPage() {
             </div>
             <div style={{ background: '#161616', borderRadius: 10, overflow: 'hidden', aspectRatio: '3/5' }}>
               {r.poster_path ? (
-                <img src={r.poster_path} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img src={storageUrl(r.poster_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
                 <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6E6D6D', fontSize: 12 }}>
                   Sin póster
@@ -119,7 +144,17 @@ export default function VideosPage() {
         title={`Eliminar video "${toDelete?.title ?? ''}"`}
         description="Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (toDelete) { adminVideos.remove(toDelete.id); toast.success('Video eliminado'); setToDelete(null); refresh(); } }}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          try {
+            await adminVideos.remove(toDelete.id);
+            toast.success('Video eliminado');
+            setToDelete(null);
+            refresh();
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'No se pudo eliminar');
+          }
+        }}
         onCancel={() => setToDelete(null)}
       />
     </div>

@@ -19,12 +19,59 @@ export async function listPublished(): Promise<HeroSlideRow[]> {
   return (data as HeroSlideRow[]);
 }
 
+// CRUD de administracion: async; en mock usa localStorage, en supabase la tabla.
 export const adminHero = {
-  list: () => mock.list(),
-  getById: (id: string) => mock.getById(id),
-  create: (row: Omit<HeroSlideRow, 'id'>) => mock.create(row),
-  update: (id: string, patch: Partial<HeroSlideRow>) => mock.update(id, patch),
-  remove: (id: string) => mock.remove(id),
-  reorder: (ids: string[]) => mock.reorder(ids),
-  setPublished: (id: string, p: boolean) => mock.setPublished(id, p),
+  list: async (): Promise<HeroSlideRow[]> => {
+    if (DATA_SOURCE === 'mock') return mock.list();
+    const sb = getSupabase();
+    const { data, error } = await sb.from('hero_slides').select('*').order('sort_order');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as HeroSlideRow[];
+  },
+
+  getById: async (id: string): Promise<HeroSlideRow | null> => {
+    if (DATA_SOURCE === 'mock') return mock.getById(id) ?? null;
+    const sb = getSupabase();
+    const { data, error } = await sb.from('hero_slides').select('*').eq('id', id).maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as HeroSlideRow | null) ?? null;
+  },
+
+  create: async (row: Omit<HeroSlideRow, 'id'>): Promise<HeroSlideRow> => {
+    if (DATA_SOURCE === 'mock') return mock.create(row);
+    const sb = getSupabase();
+    const { data, error } = await sb.from('hero_slides').insert(row).select('*').single();
+    if (error) throw new Error(error.message);
+    return data as HeroSlideRow;
+  },
+
+  update: async (id: string, patch: Partial<HeroSlideRow>): Promise<HeroSlideRow | null> => {
+    if (DATA_SOURCE === 'mock') return mock.update(id, patch) ?? null;
+    const sb = getSupabase();
+    const { data, error } = await sb.from('hero_slides').update(patch).eq('id', id).select('*').maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as HeroSlideRow | null) ?? null;
+  },
+
+  remove: async (id: string): Promise<void> => {
+    if (DATA_SOURCE === 'mock') { mock.remove(id); return; }
+    const sb = getSupabase();
+    const { error } = await sb.from('hero_slides').delete().eq('id', id);
+    if (error) throw new Error(error.message);
+  },
+
+  reorder: async (ids: string[]): Promise<void> => {
+    if (DATA_SOURCE === 'mock') { mock.reorder(ids); return; }
+    const sb = getSupabase();
+    await Promise.all(
+      ids.map((id, i) => sb.from('hero_slides').update({ sort_order: (i + 1) * 10 }).eq('id', id)),
+    );
+  },
+
+  setPublished: async (id: string, p: boolean): Promise<void> => {
+    if (DATA_SOURCE === 'mock') { mock.setPublished(id, p); return; }
+    const sb = getSupabase();
+    const { error } = await sb.from('hero_slides').update({ published: p }).eq('id', id);
+    if (error) throw new Error(error.message);
+  },
 };

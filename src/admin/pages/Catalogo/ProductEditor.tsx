@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { adminProducts } from '../../../lib/api/products';
-import type { ProductRow, Mode, ExtraSpec } from '../../../types/database';
+import type { ProductRow, ProductCategoryRow, BrandRow, Mode, ExtraSpec } from '../../../types/database';
 import { TextField, TextArea, SelectField } from '../../components/Field';
 import Switch from '../../components/Switch';
 import RichTextEditor from '../../components/RichTextEditor';
@@ -63,21 +63,40 @@ export default function ProductEditor() {
   const navigate = useNavigate();
   const isNew = id === undefined || id === 'nuevo';
 
-  const products = adminProducts.list();
-  const brands = adminProducts.brands();
-  const categories = adminProducts.categories();
-
-  const existing = useMemo<ProductRow | null>(() => {
-    if (isNew) return null;
-    return adminProducts.getById(id!) ?? null;
-  }, [id, isNew]);
+  const [products, setProducts] = useState<ProductRow[]>([]);
+  const [brands, setBrands] = useState<BrandRow[]>([]);
+  const [categories, setCategories] = useState<ProductCategoryRow[]>([]);
+  const [existing, setExisting] = useState<ProductRow | null>(null);
+  const [bootLoading, setBootLoading] = useState(true);
 
   useEffect(() => {
-    if (!isNew && !existing) {
-      toast.error('Equipo no encontrado.');
-      navigate('/admin/catalogo', { replace: true });
-    }
-  }, [isNew, existing, navigate]);
+    let cancelled = false;
+    setBootLoading(true);
+    (async () => {
+      try {
+        const [ps, bs, cs, found] = await Promise.all([
+          adminProducts.list(),
+          adminProducts.brands(),
+          adminProducts.categories(),
+          isNew ? Promise.resolve(null) : adminProducts.getById(id!),
+        ]);
+        if (cancelled) return;
+        setProducts(ps);
+        setBrands(bs);
+        setCategories(cs);
+        setExisting(found ?? null);
+        if (!isNew && !found) {
+          toast.error('Equipo no encontrado.');
+          navigate('/admin/catalogo', { replace: true });
+        }
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : 'Error al cargar');
+      } finally {
+        if (!cancelled) setBootLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [id, isNew, navigate]);
 
   const initial: FormValues = useMemo(() => {
     if (existing) {
@@ -157,8 +176,19 @@ export default function ProductEditor() {
 
   const { fields, append, remove } = useFieldArray({ control, name: 'extra_specs' });
 
+  // Cuando la carga async trae `existing`, repoblar el formulario con sus
+  // valores (useForm sólo aplicó defaultValues en el primer render).
+  useEffect(() => {
+    if (!bootLoading) reset(initial);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bootLoading, existing?.id]);
+
   const [tab, setTab] = useState<TabId>('general');
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(existing?.updated_at ?? null);
+
+  useEffect(() => {
+    if (existing?.updated_at) setLastSavedAt(existing.updated_at);
+  }, [existing?.updated_at]);
 
   // Aviso de cambios sin guardar al salir.
   useEffect(() => {
@@ -217,22 +247,26 @@ export default function ProductEditor() {
       published: values.published,
       updated_at: new Date().toISOString(),
     };
-    if (isNew) {
-      const lastOrder = products.length > 0 ? products[products.length - 1].sort_order : 0;
-      const created = adminProducts.create({
-        ...patch,
-        sort_order: lastOrder + 10,
-        created_at: new Date().toISOString(),
-      } as Omit<ProductRow, 'id'>);
-      setLastSavedAt(created.updated_at);
-      reset(values);
-      toast.success('Equipo creado');
-      navigate(`/admin/catalogo/${created.id}`, { replace: true });
-    } else {
-      adminProducts.update(existing!.id, patch);
-      setLastSavedAt(patch.updated_at!);
-      reset(values);
-      toast.success('Cambios guardados');
+    try {
+      if (isNew) {
+        const lastOrder = products.length > 0 ? products[products.length - 1].sort_order : 0;
+        const created = await adminProducts.create({
+          ...patch,
+          sort_order: lastOrder + 10,
+          created_at: new Date().toISOString(),
+        } as Omit<ProductRow, 'id'>);
+        setLastSavedAt(created.updated_at);
+        reset(values);
+        toast.success('Equipo creado');
+        navigate(`/admin/catalogo/${created.id}`, { replace: true });
+      } else {
+        await adminProducts.update(existing!.id, patch);
+        setLastSavedAt(patch.updated_at!);
+        reset(values);
+        toast.success('Cambios guardados');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar');
     }
   }
 
@@ -242,6 +276,10 @@ export default function ProductEditor() {
 
   const slugValue = watch('slug');
   const shortDesc = watch('short_description') ?? '';
+
+  if (bootLoading) {
+    return <div style={{ padding: 20, color: '#A3A1A1' }}>Cargando equipo…</div>;
+  }
 
   return (
     <form onSubmit={handleSubmit(onSave)} style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>

@@ -12,6 +12,7 @@ import Drawer from '../../components/Drawer';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import Switch from '../../components/Switch';
 import { TextField, TextArea, SelectField } from '../../components/Field';
+import ImageUploadField from '../../components/ImageUploadField';
 import { useAdmin } from '../../auth/AdminProvider';
 import { slugify } from '../../lib/slug';
 
@@ -20,6 +21,7 @@ const schema = z.object({
   sector: z.string().optional().or(z.literal('')),
   category_id: z.string().nullable(),
   description: z.string().optional().or(z.literal('')),
+  logo_path: z.string().nullable(),
   published: z.boolean(),
 });
 type FormValues = z.infer<typeof schema>;
@@ -50,7 +52,7 @@ export default function OperacionesPage() {
       adminCases.create({
         client_name: v.client_name, sector: v.sector || null,
         category_id: v.category_id, description: v.description || null,
-        logo_path: null, published: v.published,
+        logo_path: v.logo_path, published: v.published,
         sort_order: last + 10, created_at: now, updated_at: now,
       });
       toast.success('Operación creada');
@@ -58,6 +60,7 @@ export default function OperacionesPage() {
       adminCases.update(editing.id, {
         client_name: v.client_name, sector: v.sector || null,
         category_id: v.category_id, description: v.description || null,
+        logo_path: v.logo_path,
         published: v.published, updated_at: now,
       });
       toast.success('Operación actualizada');
@@ -107,7 +110,18 @@ export default function OperacionesPage() {
                 const cat = categories.find((k) => k.id === c.category_id);
                 return (
                   <tr key={c.id} style={{ borderTop: '1px solid #2F2F2F' }}>
-                    <td style={{ padding: '12px 18px', color: '#F5F5F5', fontWeight: 600 }}>{c.client_name}</td>
+                    <td style={{ padding: '12px 18px', color: '#F5F5F5', fontWeight: 600 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ width: 28, height: 28, borderRadius: 6, background: '#161616', border: '1px solid #2F2F2F', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flex: '0 0 auto' }}>
+                          {c.logo_path ? (
+                            <img src={c.logo_path} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                          ) : (
+                            <span aria-hidden="true" style={{ fontSize: 10, color: '#6E6D6D' }}>—</span>
+                          )}
+                        </div>
+                        <span>{c.client_name}</span>
+                      </div>
+                    </td>
                     <td style={{ padding: 12, color: '#D6D4D4' }}>{c.sector ?? '—'}</td>
                     <td style={{ padding: 12, color: '#D6D4D4' }}>{cat?.name ?? '—'}</td>
                     <td style={{ padding: 12 }}>
@@ -173,8 +187,9 @@ function CaseForm({ initial, categories, onCancel, onSave }: {
     defaultValues: initial ? {
       client_name: initial.client_name, sector: initial.sector ?? '',
       category_id: initial.category_id, description: initial.description ?? '',
+      logo_path: initial.logo_path,
       published: initial.published,
-    } : { client_name: '', sector: '', category_id: categories[0]?.id ?? null, description: '', published: true },
+    } : { client_name: '', sector: '', category_id: categories[0]?.id ?? null, description: '', logo_path: null, published: true },
   });
   return (
     <Drawer
@@ -191,6 +206,15 @@ function CaseForm({ initial, categories, onCancel, onSave }: {
       <form id="case-form" onSubmit={handleSubmit(onSave)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <TextField label="Cliente" requiredMark error={errors.client_name?.message} {...register('client_name')} />
         <TextField label="Sector" placeholder="Ej. OEM & Minería" {...register('sector')} />
+        <Controller control={control} name="logo_path" render={({ field }) => (
+          <ImageUploadField
+            label="Logo del cliente"
+            aspect="1/1"
+            value={field.value}
+            onChange={field.onChange}
+            description="Opcional. PNG o SVG con fondo transparente, cuadrado."
+          />
+        )} />
         <SelectField label="Categoría" {...register('category_id')}>
           <option value="">— Sin categoría —</option>
           {categories.map((c) => (

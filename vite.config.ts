@@ -27,6 +27,15 @@ export default defineConfig(({ mode, command }: ConfigEnv): UserConfig => {
 
   return {
     plugins: [react()],
-    server: { port: 5173, host: true },
+    server: {
+      port: 5173,
+      host: true,
+      allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngrok.io'],
+    },
+    preview: {
+      port: 4173,
+      host: true,
+      allowedHosts: ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngrok.io'],
+    },
   };
 });

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -20,6 +20,7 @@ import Switch from '../../components/Switch';
 import ImageUploadField from '../../components/ImageUploadField';
 import { TextField } from '../../components/Field';
 import { useAdmin } from '../../auth/AdminProvider';
+import { storageUrl } from '../../../lib/storage';
 
 const schema = z.object({
   image_path: z.string().min(1, 'Sube una imagen'),
@@ -35,7 +36,21 @@ export default function HeroPage() {
   const isAdmin = session?.user.role === 'admin';
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
-  const rows = useMemo(() => adminHero.list().sort((a, b) => a.sort_order - b.sort_order), [tick]);
+  const [rows, setRows] = useState<HeroSlideRow[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await adminHero.list();
+        if (cancelled) return;
+        setRows([...list].sort((a, b) => a.sort_order - b.sort_order));
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : 'Error al cargar hero');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [tick]);
 
   const [editing, setEditing] = useState<HeroSlideRow | null>(null);
   const [creating, setCreating] = useState(false);
@@ -46,38 +61,46 @@ export default function HeroPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  function onDragEnd(e: DragEndEvent) {
+  async function onDragEnd(e: DragEndEvent) {
     const { active, over } = e;
     if (!over || active.id === over.id) return;
     const ids = rows.map((r) => r.id);
     const o = ids.indexOf(String(active.id));
     const n = ids.indexOf(String(over.id));
-    adminHero.reorder(arrayMove(ids, o, n));
-    refresh();
-    toast.success('Orden actualizado');
+    try {
+      await adminHero.reorder(arrayMove(ids, o, n));
+      refresh();
+      toast.success('Orden actualizado');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo reordenar');
+    }
   }
 
-  function save(v: FormValues) {
+  async function save(v: FormValues) {
     const now = new Date().toISOString();
-    if (creating) {
-      const last = rows.length > 0 ? rows[rows.length - 1].sort_order : 0;
-      adminHero.create({
-        image_path: v.image_path,
-        title: v.title || null, tagline: v.tagline || null, cta_label: v.cta_label || null,
-        published: v.published,
-        sort_order: last + 10, created_at: now, updated_at: now,
-      });
-      toast.success('Slide creado');
-    } else if (editing) {
-      adminHero.update(editing.id, {
-        image_path: v.image_path,
-        title: v.title || null, tagline: v.tagline || null, cta_label: v.cta_label || null,
-        published: v.published,
-        updated_at: now,
-      });
-      toast.success('Slide actualizado');
+    try {
+      if (creating) {
+        const last = rows.length > 0 ? rows[rows.length - 1].sort_order : 0;
+        await adminHero.create({
+          image_path: v.image_path,
+          title: v.title || null, tagline: v.tagline || null, cta_label: v.cta_label || null,
+          published: v.published,
+          sort_order: last + 10, created_at: now, updated_at: now,
+        });
+        toast.success('Slide creado');
+      } else if (editing) {
+        await adminHero.update(editing.id, {
+          image_path: v.image_path,
+          title: v.title || null, tagline: v.tagline || null, cta_label: v.cta_label || null,
+          published: v.published,
+          updated_at: now,
+        });
+        toast.success('Slide actualizado');
+      }
+      setEditing(null); setCreating(false); refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar');
     }
-    setEditing(null); setCreating(false); refresh();
   }
 
   return (
@@ -120,7 +143,17 @@ export default function HeroPage() {
         title="Eliminar diapositiva"
         description="Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (toDelete) { adminHero.remove(toDelete.id); toast.success('Diapositiva eliminada'); setToDelete(null); refresh(); } }}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          try {
+            await adminHero.remove(toDelete.id);
+            toast.success('Diapositiva eliminada');
+            setToDelete(null);
+            refresh();
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'No se pudo eliminar');
+          }
+        }}
         onCancel={() => setToDelete(null)}
       />
     </div>
@@ -158,7 +191,7 @@ function HeroCard({ row, index, onEdit, onDelete }: { row: HeroSlideRow; index: 
         </span>
       </div>
       <div style={{ background: '#161616', borderRadius: 10, overflow: 'hidden', aspectRatio: '1920/900' }}>
-        <img src={row.image_path} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        <img src={row.image_path.startsWith('data:') || row.image_path.startsWith('http') || row.image_path.startsWith('/') ? row.image_path : storageUrl(row.image_path)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {row.title && <h3 style={{ margin: 0, fontFamily: 'Antonio, sans-serif', fontSize: 20, color: '#fff' }}>{row.title}</h3>}

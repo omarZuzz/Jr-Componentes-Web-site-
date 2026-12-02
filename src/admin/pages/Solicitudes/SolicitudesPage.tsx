@@ -1,9 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { toast } from 'sonner';
 import { adminRequests } from '../../../lib/api/requests';
-import type { QuoteRequestRow, QuoteStatus } from '../../../types/database';
+import type {
+  QuoteRequestItemRow,
+  QuoteRequestRow,
+  QuoteStatus,
+} from '../../../types/database';
 import PageHeader, { btnGhost } from '../../components/PageHeader';
 import { downloadCSV } from '../../lib/csv';
 
@@ -22,9 +27,30 @@ const STATUS_COLOR: Record<Tab, string> = {
 };
 
 export default function SolicitudesPage() {
-  const [tick] = useState(0);
-  void tick; // reservado para refresh manual tras mutaciones; aqui solo listado
-  const rows = useMemo(() => adminRequests.list(), []);
+  const [rows, setRows] = useState<QuoteRequestRow[]>([]);
+  const [itemsByRequest, setItemsByRequest] = useState<Map<string, QuoteRequestItemRow[]>>(
+    () => new Map(),
+  );
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await adminRequests.list();
+        if (cancelled) return;
+        const items = await adminRequests.itemsForMany(list.map((r) => r.id));
+        if (cancelled) return;
+        setRows(list);
+        setItemsByRequest(items);
+      } catch (err) {
+        if (!cancelled) toast.error(err instanceof Error ? err.message : 'Error al cargar solicitudes');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const [tab, setTab] = useState<Tab>('nueva');
   const [q, setQ] = useState('');
@@ -122,7 +148,11 @@ export default function SolicitudesPage() {
       </div>
 
       <div style={{ background: '#202020', border: '1px solid #2F2F2F', borderRadius: 16, overflow: 'hidden' }}>
-        {filtered.length === 0 ? (
+        {loading ? (
+          <p style={{ margin: 0, padding: '32px 18px', color: '#A3A1A1', textAlign: 'center' }}>
+            Cargando solicitudes…
+          </p>
+        ) : filtered.length === 0 ? (
           <p style={{ margin: 0, padding: '32px 18px', color: '#A3A1A1', textAlign: 'center' }}>
             Sin solicitudes en esta vista.
           </p>
@@ -130,7 +160,7 @@ export default function SolicitudesPage() {
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {filtered.map((r, i) => (
               <li key={r.id} style={{ borderTop: i === 0 ? 'none' : '1px solid #2F2F2F' }}>
-                <RequestRow row={r} />
+                <RequestRow row={r} items={itemsByRequest.get(r.id) ?? []} />
               </li>
             ))}
           </ul>
@@ -143,8 +173,7 @@ export default function SolicitudesPage() {
   );
 }
 
-function RequestRow({ row }: { row: QuoteRequestRow }) {
-  const items = adminRequests.itemsFor(row.id);
+function RequestRow({ row, items }: { row: QuoteRequestRow; items: QuoteRequestItemRow[] }) {
   const sourceLabel = row.source === 'cotizador' ? 'Cotizador' : 'Formulario';
   return (
     <Link
