@@ -41,8 +41,12 @@ export default function Hero() {
   }, [slides.length, paused]);
 
   const current = slides[index] ?? slides[0];
-  const tagline = current?.tagline ?? FALLBACK_SLIDE.tagline;
-  const ctaLabel = current?.cta_label ?? FALLBACK_SLIDE.cta_label;
+  // Los campos opcionales se respetan por slide: si una diapositiva no define
+  // tagline o CTA, no se muestran (para no superponer texto sobre imagenes
+  // que ya lo traen integrado). El FALLBACK_SLIDE solo entra en juego cuando
+  // no hay ninguna slide publicada, ya incluido en `slides`.
+  const tagline = current?.tagline ?? null;
+  const ctaLabel = current?.cta_label ?? null;
 
   return (
     <section
