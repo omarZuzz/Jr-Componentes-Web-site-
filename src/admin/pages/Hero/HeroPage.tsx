@@ -12,6 +12,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { adminHero } from '../../../lib/api/hero';
+import { queryClient } from '../../../lib/queryClient';
 import type { HeroSlideRow } from '../../../types/database';
 import PageHeader, { btnRed, btnGhost } from '../../components/PageHeader';
 import Drawer from '../../components/Drawer';
@@ -35,7 +36,10 @@ export default function HeroPage() {
   const { session } = useAdmin();
   const isAdmin = session?.user.role === 'admin';
   const [tick, setTick] = useState(0);
-  const refresh = () => setTick((t) => t + 1);
+  const refresh = () => {
+    setTick((t) => t + 1);
+    queryClient.invalidateQueries({ queryKey: ['hero'] });
+  };
   const [rows, setRows] = useState<HeroSlideRow[]>([]);
 
   useEffect(() => {
