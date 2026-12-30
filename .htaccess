@@ -1,0 +1,15 @@
+# .htaccess que vive en la RAIZ del repo (Hostinger hace pull a public_html/).
+# Reescribe TODO el trafico hacia backend/public/ (Laravel) en el monorepo.
+# Equivale a tener el document root en backend/public/, pero sin cambiar la
+# config del hosting compartido.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Permite que /storage/... siga funcionando aunque public/storage sea un symlink.
+    Options +FollowSymLinks
+
+    # No reescribas si la peticion ya apunta a backend/public/.
+    RewriteCond %{REQUEST_URI} !^/backend/public/
+    RewriteRule ^(.*)$ backend/public/$1 [L]
+</IfModule>

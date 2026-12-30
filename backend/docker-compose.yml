@@ -1,0 +1,66 @@
+services:
+  app:
+    image: composer:2
+    working_dir: /app
+    volumes:
+      - ./:/app
+    command: ["sleep", "infinity"]
+    networks:
+      - jr
+
+  php:
+    build:
+      context: ./docker/php
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: jr_componentes
+      DB_USERNAME: jr_app
+      DB_PASSWORD: jr_app_dev_pass
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - jr
+
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+    networks:
+      - jr
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_pass
+      MYSQL_DATABASE: jr_componentes
+      MYSQL_USER: jr_app
+      MYSQL_PASSWORD: jr_app_dev_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_dev_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - jr
+
+volumes:
+  mysql_data:
+
+networks:
+  jr:
+    driver: bridge
