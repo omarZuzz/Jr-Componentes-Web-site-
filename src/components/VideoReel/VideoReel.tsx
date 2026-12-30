@@ -120,6 +120,87 @@ export default function VideoReel() {
             }}
           />
 
+          {/* Flechas de navegacion. Posicionadas fuera del slot lateral
+              correspondiente para no superponerse al video central. */}
+          {n > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Video anterior"
+                onClick={() => setCenter((c) => (c - 1 + n) % n)}
+                className="jr-reel-arrow"
+                style={{
+                  position: 'absolute',
+                  left: '-2%',
+                  top: '53.9%',
+                  transform: 'translate(-100%, -50%)',
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  background: '#d20f32',
+                  border: 0,
+                  color: '#fff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  zIndex: 4,
+                }}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label="Video siguiente"
+                onClick={() => setCenter((c) => (c + 1) % n)}
+                className="jr-reel-arrow"
+                style={{
+                  position: 'absolute',
+                  right: '-2%',
+                  top: '50.2%',
+                  transform: 'translate(100%, -50%)',
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  background: '#d20f32',
+                  border: 0,
+                  color: '#fff',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  zIndex: 4,
+                }}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </>
+          )}
+
           {REEL_VIDEOS.map((v, i) => {
             const off = n > 0 ? (i - center + n) % n : 0;
             if (off >= SLOTS.length) return null;
@@ -205,6 +286,16 @@ export default function VideoReel() {
           onClose={() => setLightbox(-1)}
         />
       )}
+
+      <style>{`
+        .jr-reel-arrow { transition: background-color 180ms ease, transform 180ms ease; }
+        .jr-reel-arrow:hover,
+        .jr-reel-arrow:focus-visible { background-color: #EE0019; }
+        .jr-reel-arrow:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+        @media (max-width: 760px) {
+          .jr-reel-arrow { width: 40px; height: 40px; }
+        }
+      `}</style>
     </section>
   );
 }

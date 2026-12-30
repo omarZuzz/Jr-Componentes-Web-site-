@@ -168,13 +168,14 @@ const schema = z.object({
   email: z.string().email('Correo inválido'),
   display_name: z.string().min(2, 'Mínimo 2 caracteres'),
   role: z.enum(['admin', 'editor']),
+  password: z.string().optional().or(z.literal('')),
 });
 type FormValues = z.infer<typeof schema>;
 
 function InviteForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: () => void }) {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { email: '', display_name: '', role: 'editor' },
+    defaultValues: { email: '', display_name: '', role: 'editor', password: '' },
   });
 
   async function onSubmit(v: FormValues) {
@@ -194,6 +195,8 @@ function InviteForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
       title="Invitar usuario"
       description={DATA_SOURCE === 'mock'
         ? 'En demo se crea una cuenta local. Para iniciar sesión usa demo1234 como contraseña (los dos usuarios de muestra son los únicos con login).'
+        : DATA_SOURCE === 'rest'
+        ? 'Define la contraseña inicial y compártela con el usuario. Podrá cambiarla después desde su propio panel.'
         : 'Se envía una invitación por correo mediante la Edge Function invite_admin.'}
       footer={
         <>
@@ -207,6 +210,9 @@ function InviteForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
       <form id="invite-form" onSubmit={handleSubmit(onSubmit)} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <TextField label="Nombre" requiredMark error={errors.display_name?.message} {...register('display_name')} />
         <TextField label="Correo" type="email" requiredMark error={errors.email?.message} {...register('email')} />
+        {DATA_SOURCE === 'rest' && (
+          <TextField label="Contraseña inicial" type="password" requiredMark hint="Mínimo 8 caracteres. Compártela con el usuario de forma segura." {...register('password')} />
+        )}
         <SelectField label="Rol" {...register('role')}>
           <option value="editor">Editor (CRUD de contenido, sin solicitudes ni usuarios)</option>
           <option value="admin">Administrador (todo)</option>

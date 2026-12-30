@@ -1,3 +1,4 @@
+import { NavLink } from 'react-router-dom';
 import { useQuote } from '../../quote/QuoteContext';
 
 type Props = {
@@ -5,13 +6,14 @@ type Props = {
   onClose: () => void;
 };
 
-const LINKS = [
-  { label: 'ARRIENDO DE EQUIPOS', active: true },
-  { label: 'STOCK DISPONIBLE', active: false },
-  { label: 'SERVICIO TÉCNICO', active: false },
-  { label: 'RESPALDO', active: false },
-  { label: 'EMPRESA', active: false },
-  { label: 'NOVEDADES', active: false },
+type MobileLink = { label: string; to?: string };
+const LINKS: MobileLink[] = [
+  { label: 'ARRIENDO DE EQUIPOS', to: '/arriendo' },
+  { label: 'COMPRA DE EQUIPOS', to: '/compra' },
+  // TODO: reactivar "SERVICIO TÉCNICO" cuando exista la página.
+  { label: 'RESPALDO' },
+  { label: 'EMPRESA' },
+  { label: 'NOVEDADES' },
 ];
 
 export default function MobileMenu({ open, onClose }: Props) {
@@ -22,17 +24,25 @@ export default function MobileMenu({ open, onClose }: Props) {
       id="jr-mobile-menu"
       className="mx-4 mt-2 bg-jr-bg border border-[#3a3a3a] rounded-xl p-2 flex flex-col font-antonio text-[18px] tracking-[0.02em] min-[1101px]:hidden"
     >
-      {LINKS.map((l) => (
-        <a
-          key={l.label}
-          href="#"
-          aria-current={l.active ? 'page' : undefined}
-          onClick={onClose}
-          className={`p-3 ${l.active ? 'border-l-[3px] border-jr-red' : ''}`}
-        >
-          {l.label}
-        </a>
-      ))}
+      {LINKS.map((l) =>
+        l.to ? (
+          <NavLink
+            key={l.label}
+            to={l.to}
+            end
+            onClick={onClose}
+            className={({ isActive }) =>
+              `p-3 ${isActive ? 'border-l-[3px] border-jr-red' : ''}`
+            }
+          >
+            {l.label}
+          </NavLink>
+        ) : (
+          <a key={l.label} href="#" onClick={onClose} className="p-3">
+            {l.label}
+          </a>
+        ),
+      )}
       <button
         type="button"
         onClick={() => {

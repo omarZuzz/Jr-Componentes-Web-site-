@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { adminAllies } from '../../../lib/api/allies';
+import { storageUrl } from '../../../lib/storage';
 import type { AllyRow } from '../../../types/database';
 import PageHeader, { btnRed, btnGhost } from '../../components/PageHeader';
 import Drawer from '../../components/Drawer';
@@ -35,9 +36,16 @@ type FormValues = z.infer<typeof schema>;
 export default function AliadosPage() {
   const { session } = useAdmin();
   const isAdmin = session?.user.role === 'admin';
-  const [tick, setTick] = useState(0);
-  const refresh = () => setTick((t) => t + 1);
-  const rows = useMemo(() => adminAllies.list().sort((a, b) => a.sort_order - b.sort_order), [tick]);
+  const [rows, setRows] = useState<AllyRow[]>([]);
+  const refresh = async () => {
+    try {
+      const list = await adminAllies.list();
+      setRows(list.sort((a, b) => a.sort_order - b.sort_order));
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+  useEffect(() => { void refresh(); }, []);
 
   const [editing, setEditing] = useState<AllyRow | null>(null);
   const [creating, setCreating] = useState(false);
@@ -48,38 +56,46 @@ export default function AliadosPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  function onDragEnd(e: DragEndEvent) {
+  async function onDragEnd(e: DragEndEvent) {
     const { active, over } = e;
     if (!over || active.id === over.id) return;
     const ids = rows.map((r) => r.id);
     const o = ids.indexOf(String(active.id));
     const n = ids.indexOf(String(over.id));
-    adminAllies.reorder(arrayMove(ids, o, n));
-    refresh();
-    toast.success('Orden actualizado');
+    try {
+      await adminAllies.reorder(arrayMove(ids, o, n));
+      await refresh();
+      toast.success('Orden actualizado');
+    } catch (err) {
+      toast.error((err as Error).message);
+    }
   }
 
-  function save(v: FormValues) {
+  async function save(v: FormValues) {
     const now = new Date().toISOString();
-    if (creating) {
-      const last = rows.length > 0 ? rows[rows.length - 1].sort_order : 0;
-      adminAllies.create({
-        name: v.name, title: v.title, description: v.description || null,
-        cta_label: v.cta_label || null, cta_url: v.cta_url || null,
-        logo_path: v.logo_path, published: v.published,
-        sort_order: last + 10, created_at: now, updated_at: now,
-      });
-      toast.success('Aliado creado');
-    } else if (editing) {
-      adminAllies.update(editing.id, {
-        name: v.name, title: v.title, description: v.description || null,
-        cta_label: v.cta_label || null, cta_url: v.cta_url || null,
-        logo_path: v.logo_path, published: v.published,
-        updated_at: now,
-      });
-      toast.success('Aliado actualizado');
+    try {
+      if (creating) {
+        const last = rows.length > 0 ? rows[rows.length - 1].sort_order : 0;
+        await adminAllies.create({
+          name: v.name, title: v.title, description: v.description || null,
+          cta_label: v.cta_label || null, cta_url: v.cta_url || null,
+          logo_path: v.logo_path, published: v.published,
+          sort_order: last + 10, created_at: now, updated_at: now,
+        });
+        toast.success('Aliado creado');
+      } else if (editing) {
+        await adminAllies.update(editing.id, {
+          name: v.name, title: v.title, description: v.description || null,
+          cta_label: v.cta_label || null, cta_url: v.cta_url || null,
+          logo_path: v.logo_path, published: v.published,
+          updated_at: now,
+        });
+        toast.success('Aliado actualizado');
+      }
+      setCreating(false); setEditing(null); await refresh();
+    } catch (err) {
+      toast.error((err as Error).message);
     }
-    setCreating(false); setEditing(null); refresh();
   }
 
   return (
@@ -127,7 +143,17 @@ export default function AliadosPage() {
         title={`Eliminar aliado "${toDelete?.name ?? ''}"`}
         description="Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (toDelete) { adminAllies.remove(toDelete.id); toast.success('Aliado eliminado'); setToDelete(null); refresh(); } }}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          try {
+            await adminAllies.remove(toDelete.id);
+            toast.success('Aliado eliminado');
+            setToDelete(null);
+            await refresh();
+          } catch (err) {
+            toast.error((err as Error).message);
+          }
+        }}
         onCancel={() => setToDelete(null)}
       />
     </div>
@@ -161,7 +187,7 @@ function AllyCardAdmin({ row, onEdit, onDelete }: { row: AllyRow; onEdit: () => 
       </div>
       <div style={{ height: 70, background: '#161616', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8 }}>
         {row.logo_path ? (
-          <img src={row.logo_path} alt={row.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+          <img src={storageUrl(row.logo_path)} alt={row.name} style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
         ) : (
           <span style={{ fontSize: 12, color: '#6E6D6D' }}>Sin logo</span>
         )}

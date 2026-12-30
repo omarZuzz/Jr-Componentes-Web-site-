@@ -9,7 +9,17 @@ export function storageUrl(path: string | null | undefined): string {
   if (!path) return '';
   if (/^(https?:|data:)/.test(path)) return path;
   if (path.startsWith('/')) return path;
-  const base = import.meta.env.VITE_SUPABASE_URL;
-  if (!base) return path;
-  return `${base.replace(/\/$/, '')}/storage/v1/object/public/${path}`;
+
+  const mediaBase = import.meta.env.VITE_MEDIA_BASE_URL;
+  if (mediaBase) {
+    return `${String(mediaBase).replace(/\/$/, '')}/${path}`;
+  }
+
+  // Fallback modo supabase (legacy).
+  const supa = import.meta.env.VITE_SUPABASE_URL;
+  if (supa) {
+    return `${String(supa).replace(/\/$/, '')}/storage/v1/object/public/${path}`;
+  }
+
+  return path;
 }

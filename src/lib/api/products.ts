@@ -5,6 +5,8 @@
 
 import { DATA_SOURCE } from '../dataSource';
 import { getSupabase } from '../supabase';
+import { http, httpData } from '../http';
+import { restCrud } from './_rest/crud';
 import { mockDelay } from './_mock/delay';
 import { makeMockCollection, MOCK_KEYS } from './_mock/collection';
 import {
@@ -20,13 +22,35 @@ import type {
   ProductCategoryRow,
   Mode,
 } from '../../types/database';
-import type { Product, Marca, Categoria, ProductPhoto } from '../../data/products';
+import type {
+  Product,
+  Marca,
+  Categoria,
+  ProductPhoto,
+  Technology,
+  ProductGroup,
+  ProductMode,
+  KeySpec,
+  ProductChip,
+} from '../../data/products';
 import { storageUrl } from '../storage';
 
 // ---- Colecciones mock ---------------------------------------------------
 const mockProducts   = makeMockCollection<ProductRow>(MOCK_KEYS.products,   seedProducts);
 const mockPhotos     = makeMockCollection<ProductPhotoRow>(MOCK_KEYS.product_photos, seedProductPhotos);
 const mockBrands     = makeMockCollection<BrandRow>(MOCK_KEYS.brands,       seedBrands);
+
+// REST adapters
+const restProducts = restCrud<ProductRow>('products', 'products');
+const restBrands = restCrud<BrandRow>('brands', 'brands');
+const restCategories = restCrud<ProductCategoryRow>('categories', 'categories');
+
+// Shape que devuelve GET /api/products del backend (con relaciones eager-load).
+type RestProductItem = ProductRow & {
+  photos?: ProductPhotoRow[];
+  brand?: BrandRow | null;
+  category?: ProductCategoryRow | null;
+};
 const mockCategories = makeMockCollection<ProductCategoryRow>(MOCK_KEYS.product_categories, seedCategories);
 
 // ---- Mapper: ProductRow (DB) -> Product (UI, espanol) -------------------
@@ -44,9 +68,16 @@ const CATEGORY_SLUG_TO_UI: Record<string, Categoria> = {
 };
 
 function brandToMarca(brand: BrandRow | null): Marca {
-  const n = brand?.name ?? '[MARCA 5]';
-  if (n === 'RAD' || n === 'TorsionX' || n === 'Milwaukee' || n === 'Gedore') return n;
-  return '[MARCA 5]';
+  const n = brand?.name ?? '[MARCA 6]';
+  if (
+    n === 'RAD' ||
+    n === 'TorsionX' ||
+    n === 'Milwaukee' ||
+    n === 'Gedore' ||
+    n === 'Durapac'
+  )
+    return n;
+  return '[MARCA 6]';
 }
 
 function toUIPhotos(photos: ProductPhotoRow[], fallback: string): ProductPhoto[] | undefined {
@@ -82,6 +113,15 @@ export function toUIProduct(x: ProductWithRelations): Product {
     pesoKg: Number(row.weight_kg ?? 0),
     imagen: storageUrl(photos.find((p) => p.is_main)?.path ?? photos[0]?.path) || '/assets/product.png',
     disponibleArriendo: row.modes.includes('arriendo'),
+    technology: (row.technology ?? 'bateria') as Technology,
+    group: (row.product_group ?? 'torque') as ProductGroup,
+    capacityTons: row.capacity_tons,
+    hasTorqueUnits: row.has_torque_units,
+    modes: row.modes as ProductMode[],
+    keySpecs: (row.key_specs ?? []) as KeySpec[],
+    chips: (row.chips ?? []) as ProductChip[],
+    featuredBanner: row.featured_banner,
+    bannerCopy: row.banner_copy ?? null,
     photos: toUIPhotos(photos, alt),
     longDescription: row.long_description ?? undefined,
     applications: row.applications,
@@ -131,6 +171,17 @@ export async function listPublished(): Promise<Product[]> {
     return assemble(pubProducts, mockPhotos.list(), mockBrands.list(), mockCategories.list())
       .map(toUIProduct);
   }
+  if (DATA_SOURCE === 'rest') {
+    const items = await httpData<RestProductItem[]>('/api/products');
+    return items
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((row) => toUIProduct({
+        row,
+        photos: row.photos ?? [],
+        brand: row.brand ?? null,
+        category: row.category ?? null,
+      }));
+  }
   const sb = getSupabase();
   const [products, photos, brands, categories] = await Promise.all([
     sb.from('products').select('*').eq('published', true).order('sort_order'),
@@ -171,6 +222,15 @@ export async function resolveProductIdsBySlug(
     }
     return out;
   }
+  if (DATA_SOURCE === 'rest') {
+    const rows = await restProducts.listAll();
+    const bySlug = new Map(rows.map((r) => [r.slug, r.id]));
+    for (const slug of unique) {
+      const id = bySlug.get(slug);
+      if (id) out.set(slug, id);
+    }
+    return out;
+  }
   const sb = getSupabase();
   const { data, error } = await sb
     .from('products')
@@ -190,6 +250,7 @@ export async function resolveProductIdsBySlug(
 export const adminProducts = {
   list: async (): Promise<ProductRow[]> => {
     if (DATA_SOURCE === 'mock') return mockProducts.list();
+    if (DATA_SOURCE === 'rest') return restProducts.listAll();
     const sb = getSupabase();
     const { data, error } = await sb.from('products').select('*').order('sort_order');
     if (error) throw new Error(error.message);
@@ -198,6 +259,7 @@ export const adminProducts = {
 
   getById: async (id: string): Promise<ProductRow | null> => {
     if (DATA_SOURCE === 'mock') return mockProducts.getById(id) ?? null;
+    if (DATA_SOURCE === 'rest') { try { return await restProducts.getById(id); } catch { return null; } }
     const sb = getSupabase();
     const { data, error } = await sb.from('products').select('*').eq('id', id).maybeSingle();
     if (error) throw new Error(error.message);
@@ -206,6 +268,7 @@ export const adminProducts = {
 
   create: async (row: Omit<ProductRow, 'id'>): Promise<ProductRow> => {
     if (DATA_SOURCE === 'mock') return mockProducts.create(row);
+    if (DATA_SOURCE === 'rest') return restProducts.create(row as Partial<ProductRow>);
     const sb = getSupabase();
     const { data, error } = await sb.from('products').insert(row).select('*').single();
     if (error) throw new Error(error.message);
@@ -214,6 +277,7 @@ export const adminProducts = {
 
   update: async (id: string, patch: Partial<ProductRow>): Promise<ProductRow | null> => {
     if (DATA_SOURCE === 'mock') return mockProducts.update(id, patch) ?? null;
+    if (DATA_SOURCE === 'rest') { try { return await restProducts.update(id, patch); } catch { return null; } }
     const sb = getSupabase();
     const { data, error } = await sb.from('products').update(patch).eq('id', id).select('*').maybeSingle();
     if (error) throw new Error(error.message);
@@ -226,14 +290,15 @@ export const adminProducts = {
       mockProducts.remove(id);
       return;
     }
+    if (DATA_SOURCE === 'rest') { await restProducts.remove(id); return; }
     const sb = getSupabase();
-    // product_photos tiene ON DELETE CASCADE sobre products (0001_schema.sql).
     const { error } = await sb.from('products').delete().eq('id', id);
     if (error) throw new Error(error.message);
   },
 
   reorder: async (ids: string[]): Promise<void> => {
     if (DATA_SOURCE === 'mock') { mockProducts.reorder(ids); return; }
+    if (DATA_SOURCE === 'rest') { await restProducts.reorder(ids); return; }
     const sb = getSupabase();
     await Promise.all(
       ids.map((id, i) => sb.from('products').update({ sort_order: (i + 1) * 10 }).eq('id', id)),
@@ -242,6 +307,7 @@ export const adminProducts = {
 
   setPublished: async (id: string, published: boolean): Promise<void> => {
     if (DATA_SOURCE === 'mock') { mockProducts.setPublished(id, published); return; }
+    if (DATA_SOURCE === 'rest') { await restProducts.setPublished(id, published); return; }
     const sb = getSupabase();
     const { error } = await sb.from('products').update({ published }).eq('id', id);
     if (error) throw new Error(error.message);
@@ -254,6 +320,7 @@ export const adminProducts = {
 export const adminProductCategories = {
   list: async (): Promise<ProductCategoryRow[]> => {
     if (DATA_SOURCE === 'mock') return mockCategories.list();
+    if (DATA_SOURCE === 'rest') return restCategories.listAll();
     const sb = getSupabase();
     const { data, error } = await sb.from('product_categories').select('*').order('sort_order');
     if (error) throw new Error(error.message);
@@ -261,6 +328,7 @@ export const adminProductCategories = {
   },
   create: async (row: Omit<ProductCategoryRow, 'id'>): Promise<ProductCategoryRow> => {
     if (DATA_SOURCE === 'mock') return mockCategories.create(row);
+    if (DATA_SOURCE === 'rest') return restCategories.create(row as Partial<ProductCategoryRow>);
     const sb = getSupabase();
     const { data, error } = await sb.from('product_categories').insert(row).select('*').single();
     if (error) throw new Error(error.message);
@@ -268,6 +336,7 @@ export const adminProductCategories = {
   },
   update: async (id: string, patch: Partial<ProductCategoryRow>): Promise<ProductCategoryRow | null> => {
     if (DATA_SOURCE === 'mock') return mockCategories.update(id, patch) ?? null;
+    if (DATA_SOURCE === 'rest') { try { return await restCategories.update(id, patch); } catch { return null; } }
     const sb = getSupabase();
     const { data, error } = await sb.from('product_categories').update(patch).eq('id', id).select('*').maybeSingle();
     if (error) throw new Error(error.message);
@@ -275,6 +344,7 @@ export const adminProductCategories = {
   },
   remove: async (id: string): Promise<void> => {
     if (DATA_SOURCE === 'mock') { mockCategories.remove(id); return; }
+    if (DATA_SOURCE === 'rest') { await restCategories.remove(id); return; }
     const sb = getSupabase();
     const { error } = await sb.from('product_categories').delete().eq('id', id);
     if (error) throw new Error(error.message);
@@ -284,6 +354,7 @@ export const adminProductCategories = {
 export const adminProductBrands = {
   list: async (): Promise<BrandRow[]> => {
     if (DATA_SOURCE === 'mock') return mockBrands.list();
+    if (DATA_SOURCE === 'rest') return restBrands.listAll();
     const sb = getSupabase();
     const { data, error } = await sb.from('brands').select('*').order('sort_order');
     if (error) throw new Error(error.message);
@@ -291,6 +362,7 @@ export const adminProductBrands = {
   },
   create: async (row: Omit<BrandRow, 'id'>): Promise<BrandRow> => {
     if (DATA_SOURCE === 'mock') return mockBrands.create(row);
+    if (DATA_SOURCE === 'rest') return restBrands.create(row as Partial<BrandRow>);
     const sb = getSupabase();
     const { data, error } = await sb.from('brands').insert(row).select('*').single();
     if (error) throw new Error(error.message);
@@ -298,6 +370,7 @@ export const adminProductBrands = {
   },
   update: async (id: string, patch: Partial<BrandRow>): Promise<BrandRow | null> => {
     if (DATA_SOURCE === 'mock') return mockBrands.update(id, patch) ?? null;
+    if (DATA_SOURCE === 'rest') { try { return await restBrands.update(id, patch); } catch { return null; } }
     const sb = getSupabase();
     const { data, error } = await sb.from('brands').update(patch).eq('id', id).select('*').maybeSingle();
     if (error) throw new Error(error.message);
@@ -305,6 +378,7 @@ export const adminProductBrands = {
   },
   remove: async (id: string): Promise<void> => {
     if (DATA_SOURCE === 'mock') { mockBrands.remove(id); return; }
+    if (DATA_SOURCE === 'rest') { await restBrands.remove(id); return; }
     const sb = getSupabase();
     const { error } = await sb.from('brands').delete().eq('id', id);
     if (error) throw new Error(error.message);
@@ -317,6 +391,9 @@ export const adminProductPhotos = {
       return mockPhotos.list()
         .filter((p) => p.product_id === productId)
         .sort((a, b) => Number(b.is_main) - Number(a.is_main) || a.sort_order - b.sort_order);
+    }
+    if (DATA_SOURCE === 'rest') {
+      return httpData<ProductPhotoRow[]>(`/api/products/${productId}/photos`);
     }
     const sb = getSupabase();
     const { data, error } = await sb
@@ -335,7 +412,12 @@ export const adminProductPhotos = {
     if (productIds.length === 0) return out;
     const rows: ProductPhotoRow[] = DATA_SOURCE === 'mock'
       ? mockPhotos.list().filter((p) => productIds.includes(p.product_id))
-      : await (async () => {
+      : DATA_SOURCE === 'rest'
+        ? await httpData<ProductPhotoRow[]>('/api/product-photos/batch', {
+            method: 'POST',
+            body: { product_ids: productIds },
+          })
+        : await (async () => {
           const sb = getSupabase();
           const { data, error } = await sb
             .from('product_photos')
@@ -357,6 +439,12 @@ export const adminProductPhotos = {
 
   create: async (row: Omit<ProductPhotoRow, 'id'>): Promise<ProductPhotoRow> => {
     if (DATA_SOURCE === 'mock') return mockPhotos.create(row);
+    if (DATA_SOURCE === 'rest') {
+      return httpData<ProductPhotoRow>(`/api/products/${row.product_id}/photos`, {
+        method: 'POST',
+        body: row,
+      });
+    }
     const sb = getSupabase();
     const { data, error } = await sb.from('product_photos').insert(row).select('*').single();
     if (error) throw new Error(error.message);
@@ -365,6 +453,11 @@ export const adminProductPhotos = {
 
   update: async (id: string, patch: Partial<ProductPhotoRow>): Promise<ProductPhotoRow | null> => {
     if (DATA_SOURCE === 'mock') return mockPhotos.update(id, patch) ?? null;
+    if (DATA_SOURCE === 'rest') {
+      try {
+        return await httpData<ProductPhotoRow>(`/api/product-photos/${id}`, { method: 'PATCH', body: patch });
+      } catch { return null; }
+    }
     const sb = getSupabase();
     const { data, error } = await sb.from('product_photos').update(patch).eq('id', id).select('*').maybeSingle();
     if (error) throw new Error(error.message);
@@ -373,6 +466,10 @@ export const adminProductPhotos = {
 
   remove: async (id: string): Promise<void> => {
     if (DATA_SOURCE === 'mock') { mockPhotos.remove(id); return; }
+    if (DATA_SOURCE === 'rest') {
+      await http(`/api/product-photos/${id}`, { method: 'DELETE' });
+      return;
+    }
     const sb = getSupabase();
     const { error } = await sb.from('product_photos').delete().eq('id', id);
     if (error) throw new Error(error.message);
@@ -390,6 +487,13 @@ export const adminProductPhotos = {
       mockPhotos.replaceAll(rows);
       return;
     }
+    if (DATA_SOURCE === 'rest') {
+      await http(`/api/products/${productId}/photos/reorder`, {
+        method: 'POST',
+        body: { ids: orderedIds },
+      });
+      return;
+    }
     const sb = getSupabase();
     await Promise.all(
       orderedIds.map((id, i) => sb.from('product_photos').update({ sort_order: i * 10 }).eq('id', id)),
@@ -405,8 +509,12 @@ export const adminProductPhotos = {
       mockPhotos.replaceAll(rows);
       return;
     }
+    if (DATA_SOURCE === 'rest') {
+      // El controller del backend ya desmarca las demás fotos del mismo producto.
+      await httpData<ProductPhotoRow>(`/api/product-photos/${photoId}`, { method: 'PATCH', body: { is_main: true } });
+      return;
+    }
     const sb = getSupabase();
-    // Dos pasos: quita el flag al resto, pone a la elegida.
     const { error: e1 } = await sb
       .from('product_photos').update({ is_main: false }).eq('product_id', productId);
     if (e1) throw new Error(e1.message);

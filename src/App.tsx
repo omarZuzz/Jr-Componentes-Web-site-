@@ -2,6 +2,9 @@ import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import Landing from './Landing';
 import EquiposPage from './components/EquiposPage';
+import RentalPage from './components/RentalPage/RentalPage';
+import PurchasePage from './components/PurchasePage/PurchasePage';
+import ScrollToTop from './components/ScrollToTop';
 import QuoteDrawer from './components/QuoteDrawer/QuoteDrawer';
 import ProductView from './components/ProductView/ProductView';
 import { QuoteProvider } from './quote/QuoteContext';
@@ -17,8 +20,11 @@ export default function App() {
       <QuoteProvider>
         <ProductViewProvider>
           <div className="jr-root w-full min-w-0 bg-jr-bg text-jr-white font-inter">
+            <ScrollToTop />
             <Routes>
               <Route path="/" element={<Landing />} />
+              <Route path="/arriendo" element={<RentalPage />} />
+              <Route path="/compra" element={<PurchasePage />} />
               <Route path="/equipos/:slug" element={<EquiposPage />} />
               <Route
                 path="/admin/*"

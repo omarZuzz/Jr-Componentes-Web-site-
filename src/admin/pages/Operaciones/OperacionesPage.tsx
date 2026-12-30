@@ -1,12 +1,12 @@
 // Operaciones criticas: tabla de clientes con chips de categorias arriba.
 
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { adminCases } from '../../../lib/api/cases';
-import type { CaseRow } from '../../../types/database';
+import type { CaseRow, CaseCategoryRow } from '../../../types/database';
 import PageHeader, { btnRed, btnGhost } from '../../components/PageHeader';
 import Drawer from '../../components/Drawer';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -32,8 +32,20 @@ export default function OperacionesPage() {
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
 
-  const cases = useMemo(() => adminCases.list().sort((a, b) => a.sort_order - b.sort_order), [tick]);
-  const categories = useMemo(() => adminCases.categories.list().sort((a, b) => a.sort_order - b.sort_order), [tick]);
+  const [cases, setCases] = useState<CaseRow[]>([]);
+  const [categories, setCategories] = useState<CaseCategoryRow[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([adminCases.list(), adminCases.categories.list()])
+      .then(([cs, cats]) => {
+        if (!alive) return;
+        setCases(cs.sort((a, b) => a.sort_order - b.sort_order));
+        setCategories(cats.sort((a, b) => a.sort_order - b.sort_order));
+      })
+      .catch((e) => toast.error(e instanceof Error ? e.message : 'No pudimos cargar operaciones.'));
+    return () => { alive = false; };
+  }, [tick]);
 
   const [filter, setFilter] = useState<string>('all');
   const [editing, setEditing] = useState<CaseRow | null>(null);
@@ -45,27 +57,31 @@ export default function OperacionesPage() {
   const total = cases.length;
   const perCat = (id: string) => cases.filter((c) => c.category_id === id).length;
 
-  function save(v: FormValues) {
+  async function save(v: FormValues) {
     const now = new Date().toISOString();
-    if (creating) {
-      const last = cases.length > 0 ? cases[cases.length - 1].sort_order : 0;
-      adminCases.create({
-        client_name: v.client_name, sector: v.sector || null,
-        category_id: v.category_id, description: v.description || null,
-        logo_path: v.logo_path, published: v.published,
-        sort_order: last + 10, created_at: now, updated_at: now,
-      });
-      toast.success('Operación creada');
-    } else if (editing) {
-      adminCases.update(editing.id, {
-        client_name: v.client_name, sector: v.sector || null,
-        category_id: v.category_id, description: v.description || null,
-        logo_path: v.logo_path,
-        published: v.published, updated_at: now,
-      });
-      toast.success('Operación actualizada');
+    try {
+      if (creating) {
+        const last = cases.length > 0 ? cases[cases.length - 1].sort_order : 0;
+        await adminCases.create({
+          client_name: v.client_name, sector: v.sector || null,
+          category_id: v.category_id, description: v.description || null,
+          logo_path: v.logo_path, published: v.published,
+          sort_order: last + 10, created_at: now, updated_at: now,
+        });
+        toast.success('Operación creada');
+      } else if (editing) {
+        await adminCases.update(editing.id, {
+          client_name: v.client_name, sector: v.sector || null,
+          category_id: v.category_id, description: v.description || null,
+          logo_path: v.logo_path,
+          published: v.published, updated_at: now,
+        });
+        toast.success('Operación actualizada');
+      }
+      setCreating(false); setEditing(null); refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No pudimos guardar.');
     }
-    setCreating(false); setEditing(null); refresh();
   }
 
   return (
@@ -125,7 +141,7 @@ export default function OperacionesPage() {
                     <td style={{ padding: 12, color: '#D6D4D4' }}>{c.sector ?? '—'}</td>
                     <td style={{ padding: 12, color: '#D6D4D4' }}>{cat?.name ?? '—'}</td>
                     <td style={{ padding: 12 }}>
-                      <Switch size="sm" checked={c.published} onChange={() => { adminCases.setPublished(c.id, !c.published); refresh(); }} label={c.published ? 'Publicado' : 'Borrador'} />
+                      <Switch size="sm" checked={c.published} onChange={async () => { try { await adminCases.setPublished(c.id, !c.published); refresh(); } catch (e) { toast.error(e instanceof Error ? e.message : 'No pudimos actualizar.'); } }} label={c.published ? 'Publicado' : 'Borrador'} />
                     </td>
                     <td style={{ padding: '12px 18px 12px 12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
@@ -169,7 +185,17 @@ export default function OperacionesPage() {
         title={`Eliminar operación "${toDelete?.client_name ?? ''}"`}
         description="Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (toDelete) { adminCases.remove(toDelete.id); toast.success('Operación eliminada'); setToDelete(null); refresh(); } }}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          try {
+            await adminCases.remove(toDelete.id);
+            toast.success('Operación eliminada');
+            setToDelete(null);
+            refresh();
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : 'No pudimos eliminar.');
+          }
+        }}
         onCancel={() => setToDelete(null)}
       />
     </div>
@@ -178,7 +204,7 @@ export default function OperacionesPage() {
 
 function CaseForm({ initial, categories, onCancel, onSave }: {
   initial: CaseRow | null;
-  categories: ReturnType<typeof adminCases.categories.list>;
+  categories: CaseCategoryRow[];
   onCancel: () => void;
   onSave: (v: FormValues) => void;
 }) {
@@ -233,27 +259,43 @@ function CaseForm({ initial, categories, onCancel, onSave }: {
 function CategoryManager({ onClose, canDelete }: { onClose: () => void; canDelete: boolean }) {
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
-  const cats = useMemo(() => adminCases.categories.list().sort((a, b) => a.sort_order - b.sort_order), [tick]);
+  const [cats, setCats] = useState<CaseCategoryRow[]>([]);
   const [name, setName] = useState('');
 
-  function create() {
+  useEffect(() => {
+    let alive = true;
+    adminCases.categories.list()
+      .then((rs) => { if (alive) setCats(rs.sort((a, b) => a.sort_order - b.sort_order)); })
+      .catch((e) => toast.error(e instanceof Error ? e.message : 'No pudimos cargar categorías.'));
+    return () => { alive = false; };
+  }, [tick]);
+
+  async function create() {
     if (name.trim().length < 2) return;
     const now = new Date().toISOString();
-    adminCases.categories.create({
-      name: name.trim(),
-      slug: slugify(name.trim()),
-      sort_order: (cats.length > 0 ? cats[cats.length - 1].sort_order : 0) + 10,
-      published: true,
-      created_at: now,
-      updated_at: now,
-    });
-    setName('');
-    refresh();
+    try {
+      await adminCases.categories.create({
+        name: name.trim(),
+        slug: slugify(name.trim()),
+        sort_order: (cats.length > 0 ? cats[cats.length - 1].sort_order : 0) + 10,
+        published: true,
+        created_at: now,
+        updated_at: now,
+      });
+      setName('');
+      refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No pudimos crear.');
+    }
   }
 
-  function remove(id: string) {
-    adminCases.categories.remove(id);
-    refresh();
+  async function remove(id: string) {
+    try {
+      await adminCases.categories.remove(id);
+      refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No pudimos eliminar.');
+    }
   }
 
   return (

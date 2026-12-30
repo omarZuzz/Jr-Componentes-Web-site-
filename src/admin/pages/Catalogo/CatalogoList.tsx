@@ -218,6 +218,12 @@ export default function CatalogoList() {
             </svg>
             Exportar CSV
           </button>
+          <Link to="/admin/catalogo/importar" style={buttonGhost}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5F5F5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 20V9M7 14l5-5 5 5M5 4h14" />
+            </svg>
+            Importar Excel
+          </Link>
           <Link to="/admin/catalogo/nuevo" style={buttonRed}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round">
               <path d="M12 5v14M5 12h14" />

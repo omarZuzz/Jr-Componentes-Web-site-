@@ -63,11 +63,11 @@ export default function PhotoManager({ productId, productName }: Props) {
       let n = current.length;
       for (const file of Array.from(files)) {
         try {
-          const img = await processImageFile(file);
+          const img = await processImageFile(file, 'products');
           const hasAny = n > 0;
           await adminProductPhotos.create({
             product_id: productId,
-            path: img.dataUrl, // en supabase sera la ruta del bucket
+            path: img.path,
             alt: `${productName} — foto`,
             sort_order: n * 10,
             is_main: !hasAny,

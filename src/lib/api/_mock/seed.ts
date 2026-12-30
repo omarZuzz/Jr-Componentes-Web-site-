@@ -52,16 +52,17 @@ const BRAND_LOGOS: Record<string, string> = {
   torsionx: '/assets/logo_torsionx.png',
   milwaukee: '/assets/logo_milwaukee.png',
   gedore: '/assets/logo_gedore.png',
-  'marca-5': '',
+  durapac: '/assets/durapac_logo.png',
+  'marca-6': '',
 };
 
 function brandSlug(name: string): string {
-  if (name === '[MARCA 5]') return 'marca-5';
+  if (name === '[MARCA 6]') return 'marca-6';
   return name.toLowerCase();
 }
 
 export function seedBrands(): BrandRow[] {
-  const names = ['RAD', 'TorsionX', 'Milwaukee', 'Gedore', '[MARCA 5]'];
+  const names = ['RAD', 'TorsionX', 'Milwaukee', 'Gedore', 'Durapac', '[MARCA 6]'];
   return names.map((name, i) => {
     const slug = brandSlug(name);
     return {
@@ -85,7 +86,14 @@ export function seedProducts(): ProductRow[] {
   const catId = (slug: string) => cats.find((c) => c.slug === slug)?.id ?? null;
 
   return PRODUCTS.map((p, i) => {
-    const modes: Mode[] = p.disponibleArriendo ? ['venta', 'arriendo'] : ['venta'];
+    // modes viene del producto; si no, deducimos del flag heredado
+    // disponibleArriendo para no romper productos antiguos.
+    const modes: Mode[] =
+      p.modes && p.modes.length > 0
+        ? (p.modes as Mode[])
+        : p.disponibleArriendo
+          ? ['venta', 'arriendo']
+          : ['venta'];
     return {
       id: uuidFrom('product', p.id),
       name: p.nombre,
@@ -96,6 +104,14 @@ export function seedProducts(): ProductRow[] {
       short_description: p.descripcion,
       long_description: p.longDescription ?? null,
       modes,
+      technology: p.technology,
+      product_group: p.group,
+      capacity_tons: p.capacityTons,
+      has_torque_units: p.hasTorqueUnits,
+      key_specs: p.keySpecs ?? [],
+      chips: p.chips ?? [],
+      featured_banner: p.featuredBanner,
+      banner_copy: p.bannerCopy ?? null,
       torque_min_nm: p.torqueMinNm,
       torque_max_nm: p.torqueMaxNm,
       drive_size: p.driveSize,
@@ -123,23 +139,27 @@ export function seedProducts(): ProductRow[] {
 }
 
 export function seedProductPhotos(): ProductPhotoRow[] {
-  // Solo la foto real del primer producto (B-RAD Xtreme); los demas espacios
-  // los dibuja la landing como "Foto por cargar".
+  // Fotos reales conocidas. Para los demas productos la landing dibuja
+  // los espacios "Foto por cargar".
   const products = seedProducts();
-  const brad = products[0];
-  if (!brad) return [];
-  return [
-    {
-      id: uuidFrom('photo', brad.id),
-      product_id: brad.id,
-      path: '/assets/product.png',
-      alt: `${brad.name} ${brad.model ?? ''} — Vista principal`.trim(),
+  const out: ProductPhotoRow[] = [];
+  const addMain = (slug: string, path: string) => {
+    const p = products.find((x) => x.slug === slug);
+    if (!p) return;
+    out.push({
+      id: uuidFrom('photo', p.id),
+      product_id: p.id,
+      path,
+      alt: `${p.name} ${p.model ?? ''} — Vista principal`.trim(),
       sort_order: 0,
       is_main: true,
       created_at: now(),
       updated_at: now(),
-    },
-  ];
+    });
+  };
+  addMain('brad-xtreme-1500', '/assets/product.png');
+  addMain('durapac-sdl-296pd', '/assets/durapac_sdl.png');
+  return out;
 }
 
 export function seedAllies(): AllyRow[] {

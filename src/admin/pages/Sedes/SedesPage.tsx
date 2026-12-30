@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -28,10 +28,15 @@ export default function SedesPage() {
   const isAdmin = session?.user.role === 'admin';
   const [tick, setTick] = useState(0);
   const refresh = () => setTick((t) => t + 1);
-  const rows = useMemo(
-    () => adminLocations.list().sort((a, b) => a.sort_order - b.sort_order),
-    [tick],
-  );
+  const [rows, setRows] = useState<LocationRow[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    adminLocations.list()
+      .then((rs) => { if (alive) setRows(rs.sort((a, b) => a.sort_order - b.sort_order)); })
+      .catch((e) => toast.error(e instanceof Error ? e.message : 'No pudimos cargar sedes.'));
+    return () => { alive = false; };
+  }, [tick]);
 
   const [editing, setEditing] = useState<LocationRow | null>(null);
   const [creating, setCreating] = useState(false);
@@ -41,38 +46,42 @@ export default function SedesPage() {
   function openEdit(r: LocationRow) { setEditing(r); setCreating(false); }
   function closeDrawer() { setEditing(null); setCreating(false); }
 
-  function save(values: FormValues) {
+  async function save(values: FormValues) {
     const now = new Date().toISOString();
-    if (creating) {
-      const last = rows.length > 0 ? rows[rows.length - 1].sort_order : 0;
-      adminLocations.create({
-        city: values.city,
-        address: values.address || null,
-        note: values.note || null,
-        email: values.email || null,
-        phone: values.phone || null,
-        maps_url: values.maps_url || null,
-        published: values.published,
-        sort_order: last + 10,
-        created_at: now,
-        updated_at: now,
-      });
-      toast.success('Sede creada');
-    } else if (editing) {
-      adminLocations.update(editing.id, {
-        city: values.city,
-        address: values.address || null,
-        note: values.note || null,
-        email: values.email || null,
-        phone: values.phone || null,
-        maps_url: values.maps_url || null,
-        published: values.published,
-        updated_at: now,
-      });
-      toast.success('Sede actualizada');
+    try {
+      if (creating) {
+        const last = rows.length > 0 ? rows[rows.length - 1].sort_order : 0;
+        await adminLocations.create({
+          city: values.city,
+          address: values.address || null,
+          note: values.note || null,
+          email: values.email || null,
+          phone: values.phone || null,
+          maps_url: values.maps_url || null,
+          published: values.published,
+          sort_order: last + 10,
+          created_at: now,
+          updated_at: now,
+        });
+        toast.success('Sede creada');
+      } else if (editing) {
+        await adminLocations.update(editing.id, {
+          city: values.city,
+          address: values.address || null,
+          note: values.note || null,
+          email: values.email || null,
+          phone: values.phone || null,
+          maps_url: values.maps_url || null,
+          published: values.published,
+          updated_at: now,
+        });
+        toast.success('Sede actualizada');
+      }
+      closeDrawer();
+      refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No pudimos guardar la sede.');
     }
-    closeDrawer();
-    refresh();
   }
 
   return (
@@ -121,7 +130,17 @@ export default function SedesPage() {
         title={`Eliminar sede "${toDelete?.city ?? ''}"`}
         description="También se quitarán sus referencias futuras en solicitudes. Esta acción no se puede deshacer."
         confirmLabel="Eliminar"
-        onConfirm={() => { if (toDelete) { adminLocations.remove(toDelete.id); toast.success('Sede eliminada'); setToDelete(null); refresh(); } }}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          try {
+            await adminLocations.remove(toDelete.id);
+            toast.success('Sede eliminada');
+            setToDelete(null);
+            refresh();
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : 'No pudimos eliminar.');
+          }
+        }}
         onCancel={() => setToDelete(null)}
       />
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import PageHeader, { btnRed } from '../../components/PageHeader';
@@ -9,11 +9,21 @@ import type { SiteSettingsRow } from '../../../types/database';
 type FormValues = Omit<SiteSettingsRow, 'id' | 'updated_at'>;
 
 export default function AjustesPage() {
-  const current = useMemo(() => adminSettings.get(), []);
+  const [loaded, setLoaded] = useState(false);
 
   const { register, handleSubmit, reset, formState: { isDirty } } = useForm<FormValues>({
-    defaultValues: toForm(current),
+    defaultValues: {},
   });
+
+  useEffect(() => {
+    let alive = true;
+    adminSettings.get().then((cur) => {
+      if (!alive) return;
+      reset(toForm(cur));
+      setLoaded(true);
+    }).catch((e) => toast.error(e instanceof Error ? e.message : 'No pudimos cargar los ajustes.'));
+    return () => { alive = false; };
+  }, [reset]);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -22,11 +32,17 @@ export default function AjustesPage() {
     return () => window.removeEventListener('beforeunload', h);
   }, [isDirty]);
 
-  function onSave(v: FormValues) {
-    const next = adminSettings.update({ ...v });
-    reset(toForm(next));
-    toast.success('Ajustes guardados');
+  async function onSave(v: FormValues) {
+    try {
+      const next = await adminSettings.update({ ...v });
+      reset(toForm(next));
+      toast.success('Ajustes guardados');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No pudimos guardar.');
+    }
   }
+
+  if (!loaded) return <div style={{ color: '#A3A1A1', padding: 24 }}>Cargando…</div>;
 
   return (
     <form onSubmit={handleSubmit(onSave)} style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>

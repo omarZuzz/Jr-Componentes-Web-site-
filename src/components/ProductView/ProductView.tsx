@@ -22,6 +22,16 @@ import { WSP_PHONE } from '../../quote/whatsapp';
 const PLACEHOLDER = '[POR DEFINIR]';
 const FILE_PLACEHOLDER = 'Archivo por cargar';
 
+// Etiqueta de categoria para el breadcrumb/eyebrow. Para productos de
+// levante (p. ej. cilindros Durapac) la categoria "hidraulico" del
+// finder de inicio se mostraria como "Torque Hidraulico"; por eso lo
+// sobreescribimos segun el grupo real del producto.
+function categoryLabelFor(product: Product): string {
+  if (product.group === 'levante') return 'Levante hidráulico';
+  const c = product.categorias[0];
+  return c ? CATEGORIA_LABEL[c] : 'Catálogo';
+}
+
 export default function ProductView() {
   const { product, closeProduct, getTriggerEl } = useProductView();
   if (!product) return null;
@@ -183,7 +193,7 @@ function Dialog({
         >
           Catálogo
           <span className="mx-2 text-jr-gray">/</span>
-          {CATEGORIA_LABEL[product.categorias[0]]}
+          {categoryLabelFor(product)}
           <span className="mx-2 text-jr-gray">/</span>
           <span className="text-white">
             {product.nombre} {product.modelo}
@@ -579,7 +589,7 @@ function ProductInfo({
           fontSize: 'max(12px, calc(14 * var(--u)))',
         }}
       >
-        {CATEGORIA_LABEL[product.categorias[0]].toUpperCase()}
+        {categoryLabelFor(product).toUpperCase()}
       </span>
       <h1
         id={titleId}
@@ -594,11 +604,20 @@ function ProductInfo({
       </h1>
 
       <div className="flex flex-wrap gap-2">
-        {product.disponibleArriendo && (
-          <Chip label="Arriendo y venta" red />
+        {product.chips && product.chips.length > 0 ? (
+          // Chips definidos por el producto (reemplazan a los por defecto).
+          product.chips.map((c, i) => (
+            <Chip key={i} label={c.label} red={c.red} />
+          ))
+        ) : (
+          <>
+            {product.disponibleArriendo && (
+              <Chip label="Arriendo y venta" red />
+            )}
+            <Chip label="Certificado ISO 17025" />
+            <Chip label="NFPA 70 NEC Clase I, Div. 2" />
+          </>
         )}
-        <Chip label="Certificado ISO 17025" />
-        <Chip label="NFPA 70 NEC Clase I, Div. 2" />
       </div>
 
       <p
@@ -622,35 +641,37 @@ function ProductInfo({
         >
           DATOS CLAVE
         </h2>
-        <div
-          role="group"
-          aria-label="Sistema de unidades"
-          className="flex items-center gap-1 bg-jr-bg rounded-2xl p-[3px]"
-          style={{ border: '1px solid #6E6D6D' }}
-        >
-          <button
-            type="button"
-            aria-pressed={metric}
-            onClick={() => setUnits('metric')}
-            className={`text-white border-0 rounded-xl px-3 min-h-[32px] font-inter font-bold cursor-pointer ${
-              metric ? 'bg-jr-red' : 'bg-transparent'
-            }`}
-            style={{ fontSize: 'max(12px, calc(13 * var(--u)))' }}
+        {product.hasTorqueUnits && (
+          <div
+            role="group"
+            aria-label="Sistema de unidades"
+            className="flex items-center gap-1 bg-jr-bg rounded-2xl p-[3px]"
+            style={{ border: '1px solid #6E6D6D' }}
           >
-            Nm / kg
-          </button>
-          <button
-            type="button"
-            aria-pressed={!metric}
-            onClick={() => setUnits('imperial')}
-            className={`text-white border-0 rounded-xl px-3 min-h-[32px] font-inter font-bold cursor-pointer ${
-              !metric ? 'bg-jr-red' : 'bg-transparent'
-            }`}
-            style={{ fontSize: 'max(12px, calc(13 * var(--u)))' }}
-          >
-            ft-lb
-          </button>
-        </div>
+            <button
+              type="button"
+              aria-pressed={metric}
+              onClick={() => setUnits('metric')}
+              className={`text-white border-0 rounded-xl px-3 min-h-[32px] font-inter font-bold cursor-pointer ${
+                metric ? 'bg-jr-red' : 'bg-transparent'
+              }`}
+              style={{ fontSize: 'max(12px, calc(13 * var(--u)))' }}
+            >
+              Nm / kg
+            </button>
+            <button
+              type="button"
+              aria-pressed={!metric}
+              onClick={() => setUnits('imperial')}
+              className={`text-white border-0 rounded-xl px-3 min-h-[32px] font-inter font-bold cursor-pointer ${
+                !metric ? 'bg-jr-red' : 'bg-transparent'
+              }`}
+              style={{ fontSize: 'max(12px, calc(13 * var(--u)))' }}
+            >
+              ft-lb
+            </button>
+          </div>
+        )}
       </div>
 
       <div
@@ -661,10 +682,24 @@ function ProductInfo({
           gap: 12,
         }}
       >
-        <DataCard label="Rango de torque" value={torqueRange} />
-        <DataCard label="Drive size" value={product.driveSize} />
-        <DataCard label="Velocidad / régimen" value={product.rpm} />
-        <DataCard label="Precisión / peso" value={weight} />
+        {product.hasTorqueUnits ? (
+          <>
+            <DataCard label="Rango de torque" value={torqueRange} />
+            <DataCard label="Drive size" value={product.driveSize} />
+            <DataCard label="Velocidad / régimen" value={product.rpm} />
+            <DataCard label="Precisión / peso" value={weight} />
+          </>
+        ) : (
+          // Productos sin torque (p. ej. cilindros): usamos keySpecs del
+          // catalogo; si estan vacios caemos a un mensaje "[POR DEFINIR]".
+          product.keySpecs.length > 0 ? (
+            product.keySpecs.map((k, i) => (
+              <DataCard key={i} label={k.label} value={k.value} />
+            ))
+          ) : (
+            <DataCard label="Especificaciones" value={PLACEHOLDER} />
+          )
+        )}
       </div>
 
       {/* Botones */}
@@ -924,22 +959,39 @@ function SectionCard({
 
 function TabSpecs({ product }: { product: Product }) {
   const { units } = useUnits();
-  const rows: { label: string; value: string | null | undefined }[] = [
-    {
-      label: 'Rango de torque',
-      value: formatTorqueRange(
-        product.torqueMinNm,
-        product.torqueMaxNm,
-        units,
-      ),
-    },
-    { label: 'Drive size', value: product.driveSize },
-    { label: 'Velocidad / régimen', value: product.rpm },
-    { label: 'Precisión', value: product.precision },
-    {
-      label: 'Peso',
-      value: formatWeight(product.pesoKg, '', units).replace(/^ • /, ''),
-    },
+  const rows: { label: string; value: string | null | undefined }[] = [];
+
+  if (product.hasTorqueUnits) {
+    rows.push(
+      {
+        label: 'Rango de torque',
+        value: formatTorqueRange(
+          product.torqueMinNm,
+          product.torqueMaxNm,
+          units,
+        ),
+      },
+      { label: 'Drive size', value: product.driveSize },
+      { label: 'Velocidad / régimen', value: product.rpm },
+      { label: 'Precisión', value: product.precision },
+      {
+        label: 'Peso',
+        value: formatWeight(product.pesoKg, '', units).replace(/^ • /, ''),
+      },
+    );
+  } else {
+    // Equipos sin torque: insertamos los keySpecs en lugar de las filas
+    // de torque/drive/rpm/precision.
+    for (const k of product.keySpecs) {
+      rows.push({ label: k.label, value: k.value });
+    }
+    rows.push(
+      { label: 'Carrera', value: product.specs?.carrera },
+      { label: 'Presión de trabajo', value: product.specs?.presionTrabajo },
+      { label: 'Peso', value: product.specs?.peso },
+    );
+  }
+  rows.push(
     { label: 'Accionamiento', value: product.specs?.accionamiento },
     {
       label: 'Certificación de seguridad',
@@ -948,7 +1000,7 @@ function TabSpecs({ product }: { product: Product }) {
     { label: 'Calibración', value: product.specs?.calibracion },
     { label: 'Dimensiones (L × A × H)', value: product.specs?.dimensiones },
     { label: 'Consumo de aire', value: product.specs?.consumoAire },
-  ];
+  );
 
   return (
     <dl

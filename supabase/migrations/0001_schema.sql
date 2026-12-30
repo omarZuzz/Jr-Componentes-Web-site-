@@ -70,6 +70,21 @@ create table public.products (
       cardinality(modes) >= 1
       and modes <@ array['venta','arriendo']::text[]
     ),
+  -- Clasificacion tecnica usada por el finder de /arriendo. Los literales
+  -- deben coincidir con los de src/data/products.ts (Technology, ProductGroup).
+  technology           text check (
+    technology is null
+    or technology in ('bateria','neumatico','electrico','hidraulico','cilindro')
+  ),
+  product_group        text check (
+    product_group is null or product_group in ('torque','levante')
+  ),
+  capacity_tons        numeric,
+  has_torque_units     boolean not null default true,
+  key_specs            jsonb not null default '[]'::jsonb,
+  chips                jsonb not null default '[]'::jsonb,
+  -- Si es true, puede destacarse en el banner de inicio (FeaturedProductBanner).
+  featured_banner      boolean not null default false,
   torque_min_nm        numeric,
   torque_max_nm        numeric,
   drive_size           text,
@@ -98,6 +113,9 @@ create index on public.products (brand_id);
 create index on public.products (sort_order);
 create index on public.products (published);
 create index on public.products using gin (modes);
+create index on public.products (technology);
+create index on public.products (product_group);
+create index on public.products (featured_banner);
 create trigger trg_products_updated
   before update on public.products
   for each row execute function public.set_updated_at();

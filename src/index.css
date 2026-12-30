@@ -286,12 +286,35 @@ a:hover {
     flex-direction: column !important;
     align-items: flex-start !important;
     height: auto !important;
+    min-height: 0 !important;
     padding: 20px !important;
     gap: 12px !important;
+    width: 100% !important;
   }
   .jr-cert-logo {
     width: 88px !important;
     height: 88px !important;
+  }
+  .jr-cert > div {
+    width: 100% !important;
+  }
+  .jr-cert h3,
+  .jr-cert p,
+  .jr-cert a,
+  .jr-cert .h-px {
+    max-width: 100% !important;
+  }
+  .jr-cert h3 {
+    font-size: 22px !important;
+    line-height: 1.15 !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+  .jr-cert p {
+    font-size: 13px !important;
+  }
+  .jr-cert a {
+    font-size: 14px !important;
   }
   .jr-form-row {
     flex-direction: column !important;

@@ -5,6 +5,12 @@
 // is_staff, first_response_at, quote_request_items).
 
 export type Mode = 'venta' | 'arriendo';
+// Clasificacion tecnica usada por el finder de /arriendo. Debe coincidir
+// con los literales de src/data/products.ts.
+export type Technology = 'bateria' | 'neumatico' | 'electrico' | 'hidraulico' | 'cilindro';
+export type ProductGroup = 'torque' | 'levante';
+export type KeySpec = { label: string; value: string };
+export type ProductChip = { label: string; red?: boolean };
 // La modalidad del cotizador es independiente de products.modes.
 export type QuoteModality = 'arriendo' | 'compra' | 'servicio';
 export type QuoteSource = 'cotizador' | 'formulario';
@@ -45,6 +51,14 @@ export type ProductRow = Timestamps & {
   short_description: string | null;
   long_description: string | null;
   modes: Mode[];
+  technology: Technology | null;
+  product_group: ProductGroup | null;
+  capacity_tons: number | null;
+  has_torque_units: boolean;
+  key_specs: KeySpec[];
+  chips: ProductChip[];
+  featured_banner: boolean;
+  banner_copy: string | null;
   torque_min_nm: number | null;
   torque_max_nm: number | null;
   drive_size: string | null;

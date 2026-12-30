@@ -26,7 +26,8 @@ insert into public.brands (name, slug, logo_path, sort_order, published) values
   ('TorsionX',   'torsionx',   'brands/torsionx/logo_torsionx.png',   20, true),
   ('Milwaukee',  'milwaukee',  'brands/milwaukee/logo_milwaukee.png', 30, true),
   ('Gedore',     'gedore',     'brands/gedore/logo_gedore.png',       40, true),
-  ('[MARCA 5]',  'marca-5',    null,                                   50, true)
+  ('Durapac',    'durapac',    'brands/durapac/durapac_logo.png',     45, true),
+  ('[MARCA 6]',  'marca-6',    null,                                   50, true)
 on conflict (slug) do update
   set name = excluded.name,
       logo_path = excluded.logo_path,
@@ -41,9 +42,15 @@ with cat as (
 ), br as (
   select slug, id from public.brands
 )
+-- Valores de technology / product_group / has_torque_units / modes
+-- siguen el // TODO confirmar con el cliente de src/data/products.ts.
+-- Durapac es el unico producto real de tipo cilindro de levante.
 insert into public.products (
   name, model, slug, category_id, brand_id,
-  short_description, modes, torque_min_nm, torque_max_nm,
+  short_description, modes,
+  technology, product_group, capacity_tons, has_torque_units,
+  key_specs, chips, featured_banner, banner_copy,
+  torque_min_nm, torque_max_nm,
   drive_size, rpm, precision, weight_kg,
   sort_order, published, featured, in_stock
 ) values
@@ -51,57 +58,102 @@ insert into public.products (
    (select id from cat where slug = 'bateria'),
    (select id from br  where slug = 'rad'),
    'Multiplicador neumatico de ciclo continuo con certificacion NFPA 70 NEC Clase I, Division 2 para zonas clasificadas.',
-   array['venta','arriendo'], 700, 4700, '1"', '12.0 RPM', '±3.0%', 6.1,
+   array['venta','arriendo'],
+   'bateria', 'torque', null, true,
+   '[]'::jsonb, '[]'::jsonb, false, null,
+   700, 4700, '1"', '12.0 RPM', '±3.0%', 6.1,
    10, true, true, true),
 
   ('[ejemplo] B-RAD Select', '5000-H', 'brad-select-5000',
    (select id from cat where slug = 'bateria'),
    (select id from br  where slug = 'rad'),
    'Pistola a bateria de alto torque para apernado controlado en faena. Pantalla OLED con registro de ciclos.',
-   array['venta','arriendo'], 1000, 6800, '1"', '8.0 RPM', '±4.0%', 7.4,
+   array['venta','arriendo'],
+   'bateria', 'torque', null, true,
+   '[]'::jsonb, '[]'::jsonb, false, null,
+   1000, 6800, '1"', '8.0 RPM', '±4.0%', 7.4,
    20, true, false, true),
 
   ('[ejemplo] TorsionX RT', '7500-A', 'torsionx-rt-7500',
    (select id from cat where slug = 'hidraulico'),
    (select id from br  where slug = 'torsionx'),
    'Llave hidraulica cuadrada para bridas y pernos pesados. Incluye manguera de 10 m y acople rapido.',
-   array['venta','arriendo'], 1500, 10000, '1-1/2"', '—', '±3.5%', 9.2,
+   array['venta','arriendo'],
+   'hidraulico', 'torque', null, true,
+   '[]'::jsonb, '[]'::jsonb, false, null,
+   1500, 10000, '1-1/2"', '—', '±3.5%', 9.2,
    30, true, false, true),
 
   ('[ejemplo] TorsionX HPX', '15-XL', 'torsionx-hpx-15',
    (select id from cat where slug = 'hidraulico'),
    (select id from br  where slug = 'torsionx'),
    'Hidraulica de alto rango para pernos de molino. Disenada para operacion continua en planta concentradora.',
-   array['venta'], 2700, 15000, '2-1/2"', '—', '±3.0%', 15.8,
+   array['venta'],
+   'hidraulico', 'torque', null, true,
+   '[]'::jsonb, '[]'::jsonb, false, null,
+   2700, 15000, '2-1/2"', '—', '±3.0%', 15.8,
    40, true, false, true),
 
   ('[ejemplo] Milwaukee M18', 'FORCE-LOGIC', 'milwaukee-m18-force',
    (select id from cat where slug = 'bateria'),
    (select id from br  where slug = 'milwaukee'),
    'Pistola a bateria M18 FUEL con control de torque y par de reaccion. Ideal para mantenimiento liviano en terreno.',
-   array['venta','arriendo'], 500, 3400, '3/4"', '15.0 RPM', '±5.0%', 4.9,
+   array['venta','arriendo'],
+   'bateria', 'torque', null, true,
+   '[]'::jsonb, '[]'::jsonb, false, null,
+   500, 3400, '3/4"', '15.0 RPM', '±5.0%', 4.9,
    50, true, false, true),
 
   ('[ejemplo] Gedore DremoTorq', 'DT-12000', 'gedore-dremotorq',
    (select id from cat where slug = 'hidraulico'),
    (select id from br  where slug = 'gedore'),
    'Llave hidraulica de ciclo continuo con cabeza intercambiable. Compatible con bombas electricas y neumaticas.',
-   array['venta','arriendo'], 2000, 12000, '1-1/2"', '—', '±3.0%', 12.6,
+   array['venta','arriendo'],
+   'hidraulico', 'torque', null, true,
+   '[]'::jsonb, '[]'::jsonb, false, null,
+   2000, 12000, '1-1/2"', '—', '±3.0%', 12.6,
    60, true, false, true),
 
   ('[ejemplo] Gedore BombaSet', '700-E', 'gedore-bombaset-700',
    (select id from cat where slug = 'bombas'),
    (select id from br  where slug = 'gedore'),
    'Bomba electrica de doble etapa 700 bar con manguera, acoples y maletin. Accesorio para herramientas hidraulicas.',
-   array['venta','arriendo'], 0, 0, '—', '700 bar', '±2.0%', 18.3,
+   array['venta','arriendo'],
+   'electrico', 'torque', null, false,
+   '[]'::jsonb, '[]'::jsonb, false, null,
+   0, 0, '—', '700 bar', '±2.0%', 18.3,
    70, true, false, true),
 
-  ('[ejemplo] [MARCA 5] Novex', 'B9-PRO', 'marca5-novex-b9',
+  ('[ejemplo] [MARCA 6] Novex', 'B9-PRO', 'marca6-novex-b9',
    (select id from cat where slug = 'bateria'),
-   (select id from br  where slug = 'marca-5'),
+   (select id from br  where slug = 'marca-6'),
    'Torque a bateria con telemetria integrada y respaldo cloud. Pensada para auditoria de apriete en mina subterranea.',
-   array['venta'], 1800, 9000, '1"', '10.0 RPM', '±2.5%', 8.5,
-   80, true, false, true)
+   array['venta'],
+   'bateria', 'torque', null, true,
+   '[]'::jsonb, '[]'::jsonb, false, null,
+   1800, 9000, '1"', '10.0 RPM', '±2.5%', 8.5,
+   80, true, false, true),
+
+  ('Durapac Safety Lock', 'SDL 296PD', 'durapac-sdl-296pd',
+   (select id from cat where slug = 'hidraulico'),
+   (select id from br  where slug = 'durapac'),
+   'Cilindro hidraulico de levante y sostenimiento con bloqueo mecanico de seguridad y traccion motorizada.',
+   array['venta','arriendo'],
+   'cilindro', 'levante', 200, false,
+   '[
+     {"label":"Capacidad de levante","value":"200 t"},
+     {"label":"Modelo","value":"SDL 296PD"},
+     {"label":"Tracción","value":"Motorizada"},
+     {"label":"Seguridad","value":"Bloqueo mecánico"}
+   ]'::jsonb,
+   '[
+     {"label":"Bloqueo mecánico seguro","red":true},
+     {"label":"200 toneladas"},
+     {"label":"Tracción motorizada"}
+   ]'::jsonb, true,
+   'Capacidad de levante: 200 Toneladas / Tracción motorizada, Gato hidráulico con bloqueo mecánico seguro, diseñado para el levante eficiente de camiones mineros y maquinaria pesada',
+   0, 0, '—', '—', '—', 0,
+   90, true, false, true)
 on conflict (slug) do update
   set name              = excluded.name,
       model             = excluded.model,
@@ -109,6 +161,14 @@ on conflict (slug) do update
       brand_id          = excluded.brand_id,
       short_description = excluded.short_description,
       modes             = excluded.modes,
+      technology        = excluded.technology,
+      product_group     = excluded.product_group,
+      capacity_tons     = excluded.capacity_tons,
+      has_torque_units  = excluded.has_torque_units,
+      key_specs         = excluded.key_specs,
+      chips             = excluded.chips,
+      featured_banner   = excluded.featured_banner,
+      banner_copy       = excluded.banner_copy,
       torque_min_nm     = excluded.torque_min_nm,
       torque_max_nm     = excluded.torque_max_nm,
       drive_size        = excluded.drive_size,
@@ -127,6 +187,16 @@ select p.id, 'products/' || p.id || '/product.png',
        'B-RAD Xtreme 1500 / 2000-M — Vista principal', 0, true
 from public.products p
 where p.slug = 'brad-xtreme-1500'
+  and not exists (
+    select 1 from public.product_photos ph where ph.product_id = p.id
+  );
+
+-- Foto real del cilindro Durapac SDL 296PD.
+insert into public.product_photos (product_id, path, alt, sort_order, is_main)
+select p.id, 'products/' || p.id || '/durapac_sdl.png',
+       'Durapac Safety Lock SDL 296PD — Vista principal', 0, true
+from public.products p
+where p.slug = 'durapac-sdl-296pd'
   and not exists (
     select 1 from public.product_photos ph where ph.product_id = p.id
   );

@@ -1,7 +1,21 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCases } from '../../lib/hooks/useLandingData';
 import { type CaseCategory } from '../../data/cases';
 import ClientCard from './ClientCard';
+
+function useIsMobile(breakpoint = 760) {
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== 'undefined' ? window.innerWidth <= breakpoint : false
+  );
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth <= breakpoint);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [breakpoint]);
+  return isMobile;
+}
+
+const MOBILE_PAGE_SIZE = 2;
 
 export default function CasesSection() {
   const { data, isLoading } = useCases();
@@ -15,10 +29,22 @@ export default function CasesSection() {
 
   const [filter, setFilter] = useState<CaseCategory>('todos');
   const [selected, setSelected] = useState(0);
+  const [page, setPage] = useState(0);
+  const isMobile = useIsMobile();
 
   const visible = useMemo(
     () => (filter === 'todos' ? CLIENTS : CLIENTS.filter((c) => c.category === filter)),
     [filter, CLIENTS]
+  );
+
+  const pageCount = Math.max(1, Math.ceil(visible.length / MOBILE_PAGE_SIZE));
+  useEffect(() => {
+    setPage(0);
+  }, [filter, visible.length]);
+
+  const mobileSlice = useMemo(
+    () => visible.slice(page * MOBILE_PAGE_SIZE, page * MOBILE_PAGE_SIZE + MOBILE_PAGE_SIZE),
+    [visible, page]
   );
 
   return (
@@ -105,6 +131,66 @@ export default function CasesSection() {
             >
               Aún no hay casos cargados en esta categoría.
             </p>
+          ) : isMobile ? (
+            <div
+              className="w-full flex items-center justify-center"
+              style={{ gap: 12 }}
+            >
+              <button
+                type="button"
+                aria-label="Anterior"
+                onClick={() => setPage((p) => (p - 1 + pageCount) % pageCount)}
+                disabled={pageCount <= 1}
+                className="flex-none flex items-center justify-center rounded-full cursor-pointer"
+                style={{
+                  width: 36,
+                  height: 36,
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#d20f32',
+                  opacity: pageCount <= 1 ? 0.3 : 1,
+                }}
+              >
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+              </button>
+              <div
+                className="flex-auto flex flex-col items-center"
+                style={{ gap: 16, minWidth: 0 }}
+              >
+                {mobileSlice.map((client) => {
+                  const absoluteIndex = visible.indexOf(client);
+                  return (
+                    <ClientCard
+                      key={client.name}
+                      client={client}
+                      selected={selected === absoluteIndex}
+                      onPick={() => setSelected(absoluteIndex)}
+                    />
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                aria-label="Siguiente"
+                onClick={() => setPage((p) => (p + 1) % pageCount)}
+                disabled={pageCount <= 1}
+                className="flex-none flex items-center justify-center rounded-full cursor-pointer"
+                style={{
+                  width: 36,
+                  height: 36,
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#d20f32',
+                  opacity: pageCount <= 1 ? 0.3 : 1,
+                }}
+              >
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
           ) : (
             visible.map((client, i) => (
               <ClientCard

@@ -1,20 +1,37 @@
-// Redimensiona en el navegador (max 1920 px, WebP, calidad 0.82) y valida
-// tipo y tamano. En modo mock devuelve un data URL que se guarda directo en
-// product_photos.path. En supabase, mas adelante, se subira al bucket y se
-// devolvera la ruta "products/<product_id>/<uuid>.webp".
+// Redimensiona la imagen en el navegador (max 1920 px, WebP, calidad 0.82)
+// y la entrega lista para persistir:
+//   - mock: guarda el data URL embebido en product_photos.path
+//   - rest: la sube al endpoint /api/uploads/{bucket} y devuelve el path
+//           relativo del storage ("products/<uuid>.webp")
+//
+// Ambos caminos devuelven la misma shape `ProcessedImage.path`: la UI que
+// la consume no necesita saber en que modo esta.
+
+import { DATA_SOURCE } from '../../lib/dataSource';
+import { http } from '../../lib/http';
 
 const MAX_SIDE = 1920;
 const QUALITY = 0.82;
 const MAX_INPUT_BYTES = 5 * 1024 * 1024; // 5 MB
 
+export type Bucket = 'products' | 'brands' | 'allies' | 'videos' | 'site';
+
 export type ProcessedImage = {
-  dataUrl: string;
+  path: string;      // ruta persistida: data URL (mock) o "bucket/uuid.webp" (rest)
   width: number;
   height: number;
   approxBytes: number;
 };
 
-export async function processImageFile(file: File): Promise<ProcessedImage> {
+type UploadResponse = {
+  path: string;
+  url: string;
+  width: number;
+  height: number;
+  bytes: number;
+};
+
+export async function processImageFile(file: File, bucket: Bucket = 'products'): Promise<ProcessedImage> {
   if (!file.type.startsWith('image/')) {
     throw new Error('El archivo debe ser una imagen (JPG, PNG o WebP).');
   }
@@ -41,8 +58,21 @@ export async function processImageFile(file: File): Promise<ProcessedImage> {
     );
     if (!blob) throw new Error('No se pudo convertir la imagen.');
 
+    if (DATA_SOURCE === 'rest') {
+      // El backend re-codifica a WebP con GD; igual le mandamos el webp
+      // ya redimensionado para no recocinarlo demasiado.
+      const form = new FormData();
+      form.append('file', blob, (file.name.replace(/\.[^/.]+$/, '') || 'imagen') + '.webp');
+      const res = await http<UploadResponse>(`/api/uploads/${bucket}`, {
+        method: 'POST',
+        formData: form,
+      });
+      return { path: res.path, width: res.width, height: res.height, approxBytes: res.bytes };
+    }
+
+    // mock / supabase: devolvemos data URL para persistir embebido.
     const dataUrl = await blobToDataUrl(blob);
-    return { dataUrl, width: w, height: h, approxBytes: blob.size };
+    return { path: dataUrl, width: w, height: h, approxBytes: blob.size };
   } finally {
     URL.revokeObjectURL(url);
   }

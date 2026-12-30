@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { processImageFile } from '../lib/uploadImage';
+import { processImageFile, type Bucket } from '../lib/uploadImage';
+import { storageUrl } from '../../lib/storage';
 
 type Props = {
   label?: string;
@@ -8,6 +9,7 @@ type Props = {
   onChange: (path: string | null) => void;
   aspect?: string;      // ej. "16/9", "1/1"
   description?: string;
+  bucket?: Bucket;      // destino en modo REST ("products", "brands"...)
 };
 
 export default function ImageUploadField({
@@ -16,6 +18,7 @@ export default function ImageUploadField({
   onChange,
   aspect = '4/3',
   description,
+  bucket = 'site',
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -25,8 +28,8 @@ export default function ImageUploadField({
     if (!f) return;
     setBusy(true);
     try {
-      const img = await processImageFile(f);
-      onChange(img.dataUrl);
+      const img = await processImageFile(f, bucket);
+      onChange(img.path);
       toast.success('Imagen cargada');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'No se pudo cargar.');
@@ -67,7 +70,7 @@ export default function ImageUploadField({
           }}
         >
           {value ? (
-            <img src={value} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            <img src={storageUrl(value)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
           ) : (
             <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6E6D6D" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="4" width="18" height="16" rx="2" />

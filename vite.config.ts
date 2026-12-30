@@ -25,8 +25,16 @@ export default defineConfig(({ mode, command }: ConfigEnv): UserConfig => {
     console.log(`\n[jr] Fuente de datos: ${s}\n`);
   }
 
+  // En build de produccion escribe directamente a public/app/ del backend
+  // (para commitearlo al repo backend que Hostinger Git pullea).
+  const outDir = env.VITE_BUILD_OUT_DIR || 'dist';
+  // Si vamos al bundle del backend, los assets viven bajo /app/ en la URL.
+  const base = env.VITE_BUILD_OUT_DIR ? '/app/' : '/';
+
   return {
     plugins: [react()],
+    base,
+    build: { outDir, emptyOutDir: true },
     server: {
       port: 5173,
       host: true,

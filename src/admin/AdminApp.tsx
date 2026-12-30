@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage';
 import Resumen from './pages/Resumen';
 import CatalogoList from './pages/Catalogo/CatalogoList';
 import ProductEditor from './pages/Catalogo/ProductEditor';
+import ImportProducts from './pages/Catalogo/ImportProducts';
 import AjustesPage from './pages/Ajustes/AjustesPage';
 import SedesPage from './pages/Sedes/SedesPage';
 import CategoriasPage from './pages/Categorias/CategoriasPage';
@@ -33,6 +34,7 @@ export default function AdminApp() {
                 <Routes>
                   <Route index element={<Resumen />} />
                   <Route path="catalogo" element={<CatalogoList />} />
+                  <Route path="catalogo/importar" element={<ImportProducts />} />
                   <Route path="catalogo/nuevo" element={<ProductEditor />} />
                   <Route path="catalogo/:id" element={<ProductEditor />} />
                   <Route path="categorias" element={<CategoriasPage />} />

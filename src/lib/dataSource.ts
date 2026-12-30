@@ -1,10 +1,11 @@
 // Fuente de datos explicita; nunca se deduce de la presencia del .env.
 
-export type DataSource = 'mock' | 'supabase';
+export type DataSource = 'mock' | 'supabase' | 'rest';
 
 function readSource(): DataSource {
   const raw = import.meta.env.VITE_DATA_SOURCE;
   if (raw === 'supabase') return 'supabase';
+  if (raw === 'rest') return 'rest';
   return 'mock';
 }
 

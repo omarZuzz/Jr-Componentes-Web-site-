@@ -1,7 +1,9 @@
 import Header from './components/Header/Header';
 import Hero from './components/Hero';
 import WhatsAppFab from './components/WhatsAppFab';
+import ModeBanners from './components/ModeBanners/ModeBanners';
 import EquipmentFinder from './components/EquipmentFinder/EquipmentFinder';
+import FeaturedProductBanner from './components/FeaturedProductBanner/FeaturedProductBanner';
 import CertificationSection from './components/CertificationSection/CertificationSection';
 import AlliesSection from './components/AlliesSection/AlliesSection';
 import VideoReel from './components/VideoReel/VideoReel';
@@ -16,7 +18,9 @@ export default function Landing() {
       <div className="jr-lower">
         <main>
           <Hero />
+          <ModeBanners />
           <EquipmentFinder />
+          <FeaturedProductBanner productId="durapac-sdl-296pd" />
           <CertificationSection />
           <AlliesSection />
           <VideoReel />

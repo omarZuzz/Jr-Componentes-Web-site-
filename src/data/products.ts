@@ -1,5 +1,15 @@
-export type Marca = 'RAD' | 'TorsionX' | 'Milwaukee' | 'Gedore' | '[MARCA 5]';
+export type Marca = 'RAD' | 'TorsionX' | 'Milwaukee' | 'Gedore' | 'Durapac' | '[MARCA 6]';
 export type Categoria = 'bateria' | 'hidraulico' | 'bombas';
+
+// Tecnologia y grupo para el finder de arriendo. Si se cambian estos
+// literales hay que reflejarlos en la migracion 0001 (columnas technology
+// y product_group) y en los filtros de /arriendo.
+export type Technology = 'bateria' | 'neumatico' | 'electrico' | 'hidraulico' | 'cilindro';
+export type ProductGroup = 'torque' | 'levante';
+
+// Modalidad del producto: en que vistas aparece. Es independiente de la
+// modalidad del cotizador (compra / arriendo / servicio).
+export type ProductMode = 'venta' | 'arriendo';
 
 export type ProductPhoto = { src: string | null; alt: string };
 
@@ -12,7 +22,18 @@ export type ProductSpecs = {
   calibracion?: string;
   dimensiones?: string;
   consumoAire?: string;
+  carrera?: string;
+  presionTrabajo?: string;
+  peso?: string;
 };
+
+// Par clave-valor para la "ficha rapida" del ProductView (reemplaza las
+// filas de torque min/max/drive/precision cuando el producto no es de
+// torque; p. ej. un cilindro hidraulico).
+export type KeySpec = { label: string; value: string };
+
+// Chips (etiquetas) bajo el titulo del ProductView. "red" las pinta en rojo.
+export type ProductChip = { label: string; red?: boolean };
 
 export type Product = {
   id: string;
@@ -29,6 +50,20 @@ export type Product = {
   pesoKg: number;
   imagen: string;
   disponibleArriendo: boolean;
+  // Campos nuevos para la vista /arriendo y el banner destacado.
+  // Nullable -> aparece como [POR DEFINIR] en la UI; false / [] son
+  // valores validos.
+  technology: Technology;
+  group: ProductGroup;
+  capacityTons: number | null;
+  hasTorqueUnits: boolean;
+  modes: ProductMode[];
+  keySpecs: KeySpec[];
+  chips: ProductChip[];
+  featuredBanner: boolean;
+  // Copy alterno para el FeaturedProductBanner. Si falta, el banner usa
+  // Product.descripcion. Solo lo usa el banner del inicio.
+  bannerCopy?: string | null;
   // Campos del ProductView (todos opcionales; los faltantes son [POR DEFINIR])
   photos?: ProductPhoto[];
   longDescription?: string;
@@ -94,6 +129,15 @@ export const PRODUCTS: Product[] = [
     pesoKg: 6.1,
     imagen: '/assets/product.png',
     disponibleArriendo: true,
+    // TODO confirmar con el cliente
+    technology: 'bateria',
+    group: 'torque',
+    capacityTons: null,
+    hasTorqueUnits: true,
+    modes: ['venta', 'arriendo'],
+    keySpecs: [],
+    chips: [],
+    featuredBanner: false,
   },
   {
     id: 'brad-select-5000',
@@ -111,6 +155,15 @@ export const PRODUCTS: Product[] = [
     pesoKg: 7.4,
     imagen: '/assets/product.png',
     disponibleArriendo: true,
+    // TODO confirmar con el cliente
+    technology: 'bateria',
+    group: 'torque',
+    capacityTons: null,
+    hasTorqueUnits: true,
+    modes: ['venta', 'arriendo'],
+    keySpecs: [],
+    chips: [],
+    featuredBanner: false,
   },
   {
     id: 'torsionx-rt-7500',
@@ -128,6 +181,15 @@ export const PRODUCTS: Product[] = [
     pesoKg: 9.2,
     imagen: '/assets/product.png',
     disponibleArriendo: true,
+    // TODO confirmar con el cliente
+    technology: 'hidraulico',
+    group: 'torque',
+    capacityTons: null,
+    hasTorqueUnits: true,
+    modes: ['venta', 'arriendo'],
+    keySpecs: [],
+    chips: [],
+    featuredBanner: false,
   },
   {
     id: 'torsionx-hpx-15',
@@ -145,6 +207,15 @@ export const PRODUCTS: Product[] = [
     pesoKg: 15.8,
     imagen: '/assets/product.png',
     disponibleArriendo: false,
+    // TODO confirmar con el cliente
+    technology: 'hidraulico',
+    group: 'torque',
+    capacityTons: null,
+    hasTorqueUnits: true,
+    modes: ['venta'],
+    keySpecs: [],
+    chips: [],
+    featuredBanner: false,
   },
   {
     id: 'milwaukee-m18-force',
@@ -162,6 +233,15 @@ export const PRODUCTS: Product[] = [
     pesoKg: 4.9,
     imagen: '/assets/product.png',
     disponibleArriendo: true,
+    // TODO confirmar con el cliente
+    technology: 'bateria',
+    group: 'torque',
+    capacityTons: null,
+    hasTorqueUnits: true,
+    modes: ['venta', 'arriendo'],
+    keySpecs: [],
+    chips: [],
+    featuredBanner: false,
   },
   {
     id: 'gedore-dremotorq',
@@ -179,6 +259,15 @@ export const PRODUCTS: Product[] = [
     pesoKg: 12.6,
     imagen: '/assets/product.png',
     disponibleArriendo: true,
+    // TODO confirmar con el cliente
+    technology: 'hidraulico',
+    group: 'torque',
+    capacityTons: null,
+    hasTorqueUnits: true,
+    modes: ['venta', 'arriendo'],
+    keySpecs: [],
+    chips: [],
+    featuredBanner: false,
   },
   {
     id: 'gedore-bombaset-700',
@@ -196,15 +285,24 @@ export const PRODUCTS: Product[] = [
     pesoKg: 18.3,
     imagen: '/assets/product.png',
     disponibleArriendo: true,
+    // TODO confirmar con el cliente
+    technology: 'electrico',
+    group: 'torque',
+    capacityTons: null,
+    hasTorqueUnits: false,
+    modes: ['venta', 'arriendo'],
+    keySpecs: [],
+    chips: [],
+    featuredBanner: false,
   },
   {
-    id: 'marca5-novex-b9',
-    nombre: '[MARCA 5] Novex', // TODO (marca por definir)
+    id: 'marca6-novex-b9',
+    nombre: '[MARCA 6] Novex', // TODO (marca por definir)
     modelo: 'B9-PRO',
     descripcion:
       'Torque a batería con telemetría integrada y respaldo cloud. Pensada para auditoría de apriete en mina subterránea.',
     categorias: ['bateria'],
-    marca: '[MARCA 5]',
+    marca: '[MARCA 6]',
     torqueMinNm: 1800,
     torqueMaxNm: 9000,
     driveSize: '1"',
@@ -213,7 +311,61 @@ export const PRODUCTS: Product[] = [
     pesoKg: 8.5,
     imagen: '/assets/product.png',
     disponibleArriendo: false,
+    // TODO confirmar con el cliente
+    technology: 'bateria',
+    group: 'torque',
+    capacityTons: null,
+    hasTorqueUnits: true,
+    modes: ['venta'],
+    keySpecs: [],
+    chips: [],
+    featuredBanner: false,
+  },
+  {
+    id: 'durapac-sdl-296pd',
+    nombre: 'Durapac Safety Lock',
+    modelo: 'SDL 296PD',
+    descripcion:
+      'Cilindro hidráulico de levante y sostenimiento con bloqueo mecánico de seguridad y tracción motorizada. Pensado para mantenimiento de componentes pesados en faena.',
+    // Para el finder de inicio lo clasificamos como hidraulico (es un
+    // cilindro hidraulico); el filtro de tecnologia de /arriendo usa
+    // 'cilindro' via el campo technology.
+    categorias: ['hidraulico'],
+    marca: 'Durapac',
+    torqueMinNm: 0,
+    torqueMaxNm: 0,
+    driveSize: '—',
+    rpm: '—',
+    precision: '—',
+    pesoKg: 0,
+    imagen: '/assets/durapac_sdl.png',
+    disponibleArriendo: true,
+    technology: 'cilindro',
+    group: 'levante',
+    capacityTons: 200,
+    hasTorqueUnits: false,
+    modes: ['venta', 'arriendo'],
+    keySpecs: [
+      { label: 'Capacidad de levante', value: '200 t' },
+      { label: 'Modelo', value: 'SDL 296PD' },
+      { label: 'Tracción', value: 'Motorizada' },
+      { label: 'Seguridad', value: 'Bloqueo mecánico' },
+    ],
+    chips: [
+      { label: 'Bloqueo mecánico seguro', red: true },
+      { label: '200 toneladas' },
+      { label: 'Tracción motorizada' },
+    ],
+    featuredBanner: true,
+    bannerCopy:
+      'Capacidad de levante: 200 Toneladas / Tracción motorizada, Gato hidráulico con bloqueo mecánico seguro, diseñado para el levante eficiente de camiones mineros y maquinaria pesada',
+    specs: {
+      // TODO [POR DEFINIR]
+      carrera: '[POR DEFINIR]',
+      presionTrabajo: '[POR DEFINIR]',
+      peso: '[POR DEFINIR]',
+    },
   },
 ];
 
-export const MARCAS: Marca[] = ['RAD', 'TorsionX', 'Milwaukee', 'Gedore', '[MARCA 5]'];
+export const MARCAS: Marca[] = ['RAD', 'TorsionX', 'Milwaukee', 'Gedore', 'Durapac', '[MARCA 6]'];

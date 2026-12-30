@@ -18,6 +18,8 @@ export function getAuthAdapter(): Promise<AuthAdapter> {
   if (_adapterPromise) return _adapterPromise;
   if (import.meta.env.VITE_DATA_SOURCE === 'supabase') {
     _adapterPromise = import('./supabaseAuth').then((m) => m.default);
+  } else if (import.meta.env.VITE_DATA_SOURCE === 'rest') {
+    _adapterPromise = import('./restAuth').then((m) => m.default);
   } else {
     _adapterPromise = import('./mockAuth').then((m) => m.default);
   }

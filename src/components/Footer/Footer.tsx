@@ -100,14 +100,14 @@ export default function Footer() {
                   <a
                     href={lo.noteHref}
                     className="font-inter font-normal text-umin-[13/18.6]"
-                    style={{ color: '#a3a1a1' }}
+                    style={{ color: '#C1BEBE' }}
                   >
                     {lo.note}
                   </a>
                 ) : (
                   <div
                     className="font-inter font-normal text-umin-[13/18.6]"
-                    style={{ color: '#a3a1a1' }}
+                    style={{ color: '#C1BEBE' }}
                   >
                     {lo.note}
                   </div>

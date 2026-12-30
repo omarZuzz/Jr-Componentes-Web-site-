@@ -1,3 +1,4 @@
+import { NavLink } from 'react-router-dom';
 import { useQuote } from '../../quote/QuoteContext';
 
 type Props = {
@@ -5,13 +6,16 @@ type Props = {
   onToggleMenu: () => void;
 };
 
-const LINKS = [
-  { label: 'ARRIENDO DE EQUIPOS', active: true },
-  { label: 'STOCK DISPONIBLE', active: false },
-  { label: 'SERVICIO TÉCNICO', active: false },
-  { label: 'RESPALDO', active: false },
-  { label: 'EMPRESA', active: false },
-  { label: 'NOVEDADES', active: false },
+// Enlaces del menu principal. Solo "ARRIENDO DE EQUIPOS" tiene ruta real
+// (/arriendo); el resto queda inerte hasta que se construya cada vista.
+type NavEntry = { label: string; to?: string };
+const LINKS: NavEntry[] = [
+  { label: 'ARRIENDO DE EQUIPOS', to: '/arriendo' },
+  { label: 'COMPRA DE EQUIPOS', to: '/compra' },
+  // TODO: reactivar "SERVICIO TÉCNICO" cuando exista la página.
+  { label: 'RESPALDO' },
+  { label: 'EMPRESA' },
+  { label: 'NOVEDADES' },
 ];
 
 export default function MainNav({ menuOpen, onToggleMenu }: Props) {
@@ -21,7 +25,7 @@ export default function MainNav({ menuOpen, onToggleMenu }: Props) {
       aria-label="Principal"
       className="mx-auto max-w-container px-4 pt-u-[10] flex items-center justify-between gap-4"
     >
-      <a href="#" aria-label="JR Componentes, inicio" className="block flex-none">
+      <NavLink to="/" aria-label="JR Componentes, inicio" className="block flex-none">
         <img
           src="/assets/logo.png"
           alt="JR Componentes"
@@ -29,21 +33,35 @@ export default function MainNav({ menuOpen, onToggleMenu }: Props) {
           height={77}
           className="w-umin-[96/140] h-umin-[53/77] object-contain block"
         />
-      </a>
+      </NavLink>
 
       <div className="flex items-center gap-x-u-[8] font-inter font-semibold text-umin-[14/17] tracking-[0.02em] whitespace-nowrap max-[1100px]:hidden">
-        {LINKS.map((l) => (
-          <a
-            key={l.label}
-            href="#"
-            aria-current={l.active ? 'page' : undefined}
-            className={`pt-2.5 pb-2 px-u-[10] border-b-2 ${
-              l.active ? 'border-jr-red' : 'border-transparent hover:border-jr-red/60'
-            }`}
-          >
-            {l.label}
-          </a>
-        ))}
+        {LINKS.map((l) =>
+          l.to ? (
+            <NavLink
+              key={l.label}
+              to={l.to}
+              end
+              className={({ isActive }) =>
+                `pt-2.5 pb-2 px-u-[10] border-b-2 ${
+                  isActive
+                    ? 'border-jr-red'
+                    : 'border-transparent hover:border-jr-red/60'
+                }`
+              }
+            >
+              {l.label}
+            </NavLink>
+          ) : (
+            <a
+              key={l.label}
+              href="#"
+              className="pt-2.5 pb-2 px-u-[10] border-b-2 border-transparent hover:border-jr-red/60"
+            >
+              {l.label}
+            </a>
+          ),
+        )}
       </div>
 
       <div className="flex items-center gap-x-umin-[12/16]">

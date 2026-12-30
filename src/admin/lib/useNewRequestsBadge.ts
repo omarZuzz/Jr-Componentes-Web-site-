@@ -44,6 +44,21 @@ export function useNewRequestsBadge(): number {
       };
     }
 
+    if (DATA_SOURCE === 'rest') {
+      // REST: polling simple cada 30 s al endpoint /quotes/new-count.
+      let cancelled = false;
+      const update = async () => {
+        try {
+          const { httpData } = await import('../../lib/http');
+          const r = await httpData<{ count: number }>('/api/quotes/new-count');
+          if (!cancelled && typeof r.count === 'number') setCount(r.count);
+        } catch { /* silencio */ }
+      };
+      update();
+      const id = window.setInterval(update, 30000);
+      return () => { cancelled = true; window.clearInterval(id); };
+    }
+
     // supabase: carga inicial + subscripcion realtime
     let cancelled = false;
     let unsub: (() => void) | null = null;

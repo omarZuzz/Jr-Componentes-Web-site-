@@ -14,7 +14,14 @@
 body{margin:0;background:#202020}
 a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 .jr-root{--u:clamp(0.68px, calc(100vw / 1920), 1px)}
-.jr-hero{background-image:url(/assets/hero.jpg)}
+.jr-hero-home{background-image:url(/assets/hero.jpg)}
+.jr-hero-arr{background-image:url(/assets/banner_arriendo.jpg)}
+.jr-banner{transition:transform .3s ease, filter .3s ease}
+.jr-banner:hover,.jr-banner:focus-visible{transform:translateY(-8px) scale(1.02);filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
+.jr-step{transition:transform .3s ease, border-color .3s ease, box-shadow .3s ease}
+.jr-step:hover,.jr-step:focus-within{transform:translateY(-10px);border-color:#d20f32 !important;box-shadow:0 20px 40px rgba(0,0,0,.55)}
+.jr-reel-arrow:hover{background:#ee0019 !important}
+@media (prefers-reduced-motion: reduce){.jr-banner,.jr-step{transition:none}.jr-banner:hover,.jr-step:hover{transform:none}}
 .jr-card{background-image:url(/assets/cardbg_dark.jpg);transition:transform .25s ease, box-shadow .25s ease;transform-origin:center;position:relative}
 .jr-card:hover,.jr-card:focus-within{transform:scale(1.04);box-shadow:0 18px 40px rgba(0,0,0,.55);z-index:2}
 @media (prefers-reduced-motion: reduce){.jr-card{transition:none}.jr-card:hover,.jr-card:focus-within{transform:none}}
@@ -42,7 +49,16 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 .jr-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .jr-in{box-sizing:border-box;width:100%;background:#f5f5f5;border:2px solid transparent;border-radius:4px;color:#202020;font-family:Inter,sans-serif;font-weight:700;font-size:max(14px, calc(16 * var(--u)));padding:0 14px;min-height:max(40px, calc(41 * var(--u)))}
 .jr-in::placeholder{color:#6e6d6d}
+.jr-qin{box-sizing:border-box;width:100%;background:rgba(32,32,32,0.92);border:1px solid #6e6d6d;border-radius:12px;color:#ffffff;font-family:Inter,sans-serif;font-weight:700;font-size:max(14px, calc(17 * var(--u)));padding:0 14px;min-height:max(46px, calc(50 * var(--u)))}
+.jr-qin::placeholder{color:#8f8d8d}
+.jr-qin:focus{outline:none;border-color:#d20f32}
+.jr-q-xin{display:none}
+.jr-pv .jr-card:hover{transform:none;box-shadow:none}
+@media (max-width: 760px){.jr-q-xout{display:none !important}.jr-q-xin{display:flex !important}}
 .jr-in:focus{outline:none;border-color:#ffd230}
+.jr-ally-track{scrollbar-width:none}
+.jr-ally-track::-webkit-scrollbar{display:none}
+@media (prefers-reduced-motion: reduce){.jr-ally-track{scroll-behavior:auto !important}}
 .jr-burger{display:none}
 .jr-mobile-only{display:none}
 @media (max-width: 1100px){
@@ -63,6 +79,7 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 .jr-cert-logo{width:88px !important;height:88px !important}
 }
 @media (max-width: 1100px){
+.jr-step{margin-top:0 !important;max-width:none !important}
 .jr-resp-row{justify-content:center !important}
 .jr-ally-row{justify-content:center !important;gap:24px !important}
 .jr-ally{margin-top:0 !important}
@@ -78,13 +95,16 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 .jr-form-row{flex-direction:column !important}
 .jr-form-row > *{width:100% !important}
 .jr-foot-locs{flex-direction:column !important;gap:24px !important}
+.jr-dura-img{position:relative !important;left:auto !important;bottom:auto !important;transform:none !important;width:min(100%,360px) !important;margin:0 auto 12px;display:block}
+.jr-dura{display:flex;flex-direction:column-reverse}
+.jr-dura-right{align-items:flex-start !important;flex:1 1 100% !important}
 .jr-foot-bottom{flex-direction:column !important;align-items:flex-start !important}
 }
 </style>
 </helmet>
 <div class="jr-root" style="font-family: Inter, system-ui, sans-serif; color: #f5f5f5; background: #202020; width: 100%; min-width: 0">
 
-<section class="jr-hero" aria-label="Nueva serie B-RAD X" style="position: relative; background-color: #141414; background-size: cover; background-position: center; aspect-ratio: 1920 / 900; min-height: 520px; width: 100%">
+<section class="jr-hero {{heroClass}}" aria-label="{{heroLabel}}" style="position: relative; background-color: #141414; background-size: cover; background-position: center; aspect-ratio: 1920 / 900; min-height: 520px; width: 100%">
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 30%; background: linear-gradient(180deg, rgba(32,32,32,0.95) 0%, rgba(32,32,32,0) 100%)"></div>
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: -1px; height: 22%; background: linear-gradient(180deg, rgba(32,32,32,0) 0%, rgba(32,32,32,0.75) 60%, #202020 100%)"></div>
 
@@ -105,9 +125,9 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 </div>
 
 <nav aria-label="Principal" style="max-width: calc(1440 * var(--u)); margin: 0 auto; padding: calc(10 * var(--u)) 16px {{navPadBottom}}; transition: padding .25s ease; display: flex; align-items: center; justify-content: space-between; gap: 16px">
-<a href="#" aria-label="JR Componentes, inicio" style="display: block; flex: 0 0 auto"><img src="/assets/logo.png" alt="JR Componentes" style="width: max(96px, calc(140 * var(--u))); height: max(53px, calc(77 * var(--u))); object-fit: contain; display: block"></a>
+<a href="#" onClick="{{goHome}}" aria-label="JR Componentes, inicio" style="display: block; flex: 0 0 auto"><img src="/assets/logo.png" alt="JR Componentes" style="width: max(96px, calc(140 * var(--u))); height: max(53px, calc(77 * var(--u))); object-fit: contain; display: block"></a>
 <div class="jr-links" style="display: flex; align-items: center; gap: calc(6 * var(--u)); font-family: Antonio, sans-serif; font-size: max(14px, calc(19 * var(--u))); letter-spacing: 0.02em; white-space: nowrap">
-<a href="#" aria-current="page" style="padding: 10px calc(10 * var(--u)) 8px; border-bottom: 2px solid #d20f32">ARRIENDO DE EQUIPOS</a>
+<a href="#" onClick="{{goArriendo}}" aria-current="{{arrCurrent}}" style="padding: 10px calc(10 * var(--u)) 8px; border-bottom: 2px solid {{arrLine}}">ARRIENDO DE EQUIPOS</a>
 <a href="#" style="padding: 10px calc(10 * var(--u)) 8px; border-bottom: 2px solid transparent">STOCK DISPONIBLE</a>
 <a href="#" style="padding: 10px calc(10 * var(--u)) 8px; border-bottom: 2px solid transparent">SERVICIO TÉCNICO</a>
 <a href="#" style="padding: 10px calc(10 * var(--u)) 8px; border-bottom: 2px solid transparent">RESPALDO</a>
@@ -116,24 +136,25 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 </div>
 <div style="display: flex; align-items: center; gap: calc(16 * var(--u))">
 <button type="button" aria-label="Buscar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: transparent; border: 0; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M20 20l-4.8-4.8"></path></svg></button>
-<a href="#" class="jr-quick" style="background: #d20f32; color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(14px, calc(16 * var(--u))); letter-spacing: 0.03em; padding: calc(10 * var(--u)) calc(17 * var(--u)); border-radius: 999px; white-space: nowrap">COTIZACIÓN RÁPIDA</a>
+<a href="#" class="jr-quick" onClick="{{openQuote}}" style="background: #d20f32; color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(14px, calc(16 * var(--u))); letter-spacing: 0.03em; padding: calc(10 * var(--u)) calc(17 * var(--u)); border-radius: 999px; white-space: nowrap">COTIZACIÓN RÁPIDA</a>
 <button type="button" class="jr-burger" aria-label="Abrir menú" aria-expanded="{{menuExpanded}}" onClick="{{toggleMenu}}" style="width: 44px; height: 44px; align-items: center; justify-content: center; background: transparent; border: 1px solid #5b5b5b; border-radius: 8px; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
 </div>
 </nav>
 
 <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
 <div class="jr-mobile-only" style="margin: 8px 16px 0; background: #202020; border: 1px solid #3a3a3a; border-radius: 12px; padding: 8px; flex-direction: column; font-family: Antonio, sans-serif; font-size: 18px; letter-spacing: 0.02em">
-<a href="#" aria-current="page" style="padding: 12px; border-left: 3px solid #d20f32">ARRIENDO DE EQUIPOS</a>
+<a href="#" onClick="{{goArriendo}}" aria-current="{{arrCurrent}}" style="padding: 12px; border-left: 3px solid {{arrLine}}">ARRIENDO DE EQUIPOS</a>
 <a href="#" style="padding: 12px">STOCK DISPONIBLE</a>
 <a href="#" style="padding: 12px">SERVICIO TÉCNICO</a>
 <a href="#" style="padding: 12px">RESPALDO</a>
 <a href="#" style="padding: 12px">EMPRESA</a>
 <a href="#" style="padding: 12px">NOVEDADES</a>
-<a href="#" style="margin-top: 6px; background: #d20f32; color: #ffffff; font-weight: 700; padding: 12px; border-radius: 999px; text-align: center">COTIZACIÓN RÁPIDA</a>
+<a href="#" onClick="{{openQuote}}" style="margin-top: 6px; background: #d20f32; color: #ffffff; font-weight: 700; padding: 12px; border-radius: 999px; text-align: center">COTIZACIÓN RÁPIDA</a>
 </div>
 </sc-if>
 </header>
 
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
 <div class="jr-hero-num" aria-hidden="true" style="position: absolute; left: 85%; top: 0; bottom: 0; width: calc(80 * var(--u)); font-family: Antonio, sans-serif; font-weight: 100; font-size: calc(43 * var(--u)); color: #f5f5f5">
 <div style="position: absolute; top: 30.8%">01</div>
 <div style="position: absolute; left: calc(46 * var(--u)); top: 37.8%; width: 1px; height: 14.6%; background: rgba(255,255,255,0.8)"></div>
@@ -144,13 +165,27 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 <p class="jr-hero-tag" style="position: absolute; left: 18.2%; top: 75.3%; margin: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(18px, calc(33.5 * var(--u))); line-height: 1.2; color: #ffffff">Continuidad operacional sin esperas</p>
 
 <div class="jr-hero-cta" style="position: absolute; left: 0; right: 0; top: 86.5%; display: flex; justify-content: center; padding: 0 16px">
-<a href="#" style="display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: min(100%, calc(735 * var(--u))); min-width: min(100%, 300px); height: max(48px, calc(64 * var(--u))); padding: 0 24px; background: #d20f32; color: #ffffff; font-family: Inter, sans-serif; font-weight: 700; font-size: max(16px, calc(30 * var(--u))); border-radius: 999px; white-space: nowrap">ACELERA TU OPERACIÓN: COTIZA AQUÍ →</a>
+<a href="#" onClick="{{openQuote}}" style="display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: min(100%, calc(735 * var(--u))); min-width: min(100%, 300px); height: max(48px, calc(64 * var(--u))); padding: 0 24px; background: #d20f32; color: #ffffff; font-family: Inter, sans-serif; font-weight: 700; font-size: max(16px, calc(30 * var(--u))); border-radius: 999px; white-space: nowrap">ACELERA TU OPERACIÓN: COTIZA AQUÍ →</a>
 </div>
 
+</sc-if>
+<sc-if value="{{isArr}}" hint-placeholder-val="{{ false }}">
+<div style="position: relative; max-width: calc(1440 * var(--u)); margin: 0 auto; padding: max(150px, calc(188 * var(--u))) 16px calc(70 * var(--u)); box-sizing: border-box">
+<h1 style="margin: 0; max-width: calc(860 * var(--u)); font-family: Antonio, sans-serif; font-weight: 700; font-size: max(34px, calc(70 * var(--u))); line-height: 1.25; color: #ffffff">ARRIENDO DE EQUIPOS DE TORQUE<br>CRÍTICO Y LEVANTE HIDRÁULICO</h1>
+<p style="margin: calc(26 * var(--u)) 0 0; max-width: calc(860 * var(--u)); font-family: Inter, sans-serif; font-weight: 700; font-size: max(16px, calc(24 * var(--u))); line-height: 1.35; color: #ffffff">Evita detenciones millonarias y tiempos de importación. Arrendamos equipos certificados bajo ISO 17025 por días, semanas o proyecto completo, con despacho directo desde Antofagasta, Calama y Santiago.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 16px calc(26 * var(--u)); margin-top: calc(36 * var(--u))"><div style="box-sizing: border-box; width: min(100%, calc(380 * var(--u))); min-height: calc(147 * var(--u)); padding: calc(14 * var(--u)) calc(22 * var(--u)); display: flex; align-items: center; gap: calc(18 * var(--u)); border: 4px solid #d20f32; border-radius: calc(16 * var(--u)); background: linear-gradient(110deg, #353434 48%, #9c1530 100%)"><span style="flex: 0 0 auto; display: flex"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="8"></circle><circle cx="14" cy="14" r="3"></circle><path d="M20 20l20 20"></path><path d="M36 44l8-8"></path><path d="M26 6a18 18 0 0 1 16 16"></path><path d="M42 22l-4-1 1-4"></path></svg></span><span style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(16 * var(--u))); color: #ff6b7d">Capacidad de Torque Controlado</span><span style="font-family: Antonio, sans-serif; font-weight: 700; font-size: max(16px, calc(20 * var(--u))); line-height: 1.2; color: #ffffff">RANGOS DE TORQUE: 500 A 17.000 LB-PIE</span><span style="font-family: Antonio, sans-serif; font-weight: 300; font-size: max(15px, calc(20 * var(--u))); color: #c1bebe">(HASTA 44.095 NM)</span></span></div><div style="box-sizing: border-box; width: min(100%, calc(431 * var(--u))); min-height: calc(147 * var(--u)); padding: calc(14 * var(--u)) calc(22 * var(--u)); display: flex; align-items: center; gap: calc(18 * var(--u)); border: 4px solid #d20f32; border-radius: calc(16 * var(--u)); background: linear-gradient(110deg, #353434 48%, #9c1530 100%)"><span style="flex: 0 0 auto; display: flex"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="20" width="20" height="22" rx="2"></rect><rect x="18" y="8" width="12" height="12" rx="1.5"></rect><path d="M14 8h20M24 4v4M8 42h32M20 28h8M20 34h8"></path></svg></span><span style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(16 * var(--u))); color: #ff6b7d">Capacidad de Izaje y Sostenimiento</span><span style="font-family: Antonio, sans-serif; font-weight: 700; font-size: max(16px, calc(20 * var(--u))); line-height: 1.2; color: #ffffff">LEVANTE HIDRÁULICO: DESDE 200 TONELADAS Y MÁS</span><span style="font-family: Antonio, sans-serif; font-weight: 300; font-size: max(15px, calc(20 * var(--u))); color: #c1bebe">(PREVIA VALIDACIÓN TÉCNICA)</span></span></div></div>
+<p style="margin: calc(60 * var(--u)) 0 0; font-family: Inter, sans-serif; font-weight: 400; font-size: max(14px, calc(20 * var(--u))); letter-spacing: 0.02em; color: #ffffff">FLOTA CALIBRADA LISTA PARA FAENA • RESPUESTA INMEDIATA</p>
+</div>
+</sc-if>
 <a href="#" class="jr-wsp" aria-label="Habla con un especialista por WhatsApp" style="position: fixed; right: max(16px, calc(71 * var(--u))); bottom: max(16px, calc(28 * var(--u))); display: flex; align-items: center; gap: calc(14 * var(--u)); background: #202020; border: 1px solid #3a3a3a; box-shadow: 0 8px 24px rgba(0,0,0,0.45); padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(10 * var(--u)) calc(14 * var(--u)); border-radius: 999px; z-index: 50">
 <span aria-hidden="true" style="width: max(32px, calc(37 * var(--u))); height: max(32px, calc(37 * var(--u))); border-radius: 50%; background: #17d82f; display: flex; align-items: center; justify-content: center; flex: 0 0 auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"></path><path d="M9.5 9.5c0 2.5 2.5 5 5 5l1-1.5-2-1-1 1c-.8-.3-1.7-1.2-2-2l1-1-1-2z"></path></svg></span>
 <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: max(11px, calc(12 * var(--u))); font-weight: 700; letter-spacing: 0.04em">HABLA CON UN<br>ESPECIALISTA</span><span style="font-size: max(11px, calc(14 * var(--u))); font-weight: 300">¿Qué equipo requieres?</span></span>
 </a>
+</section>
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<section aria-label="Venta y arriendo de equipos" style="background: #202020; padding: calc(4 * var(--u)) 16px calc(10 * var(--u))">
+<div style="max-width: calc(1460 * var(--u)); margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 28px calc(30 * var(--u))"><button type="button" class="jr-banner" onClick="{{goVenta}}" aria-label="Ver equipos para venta" style="position: relative; flex: 1 1 360px; max-width: calc(725 * var(--u)); padding: 0 0 calc(40 * var(--u)); border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center"><img src="/assets/banner_venta.png" alt="" style="width: 100%; aspect-ratio: 741 / 350; object-fit: contain; display: block"><span style="position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; justify-content: center; min-height: max(48px, calc(69 * var(--u))); padding: 0 max(22px, calc(36 * var(--u))); background: #d20f32; border-radius: 999px; color: #ffffff; font-family: Inter, sans-serif; font-weight: 700; font-size: max(16px, calc(30 * var(--u)))">EQUIPOS PARA VENTA</span></button><button type="button" class="jr-banner" onClick="{{goArriendo}}" aria-label="Ver equipos para arriendo" style="position: relative; flex: 1 1 360px; max-width: calc(725 * var(--u)); padding: 0 0 calc(40 * var(--u)); border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center"><img src="/assets/banner_arriendo_eq.png" alt="" style="width: 100%; aspect-ratio: 741 / 350; object-fit: contain; display: block"><span style="position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; justify-content: center; min-height: max(48px, calc(69 * var(--u))); padding: 0 max(22px, calc(36 * var(--u))); background: #d20f32; border-radius: 999px; color: #ffffff; font-family: Inter, sans-serif; font-weight: 700; font-size: max(16px, calc(30 * var(--u)))">EQUIPOS PARA ARRIENDO</span></button></div>
 </section>
 
 <section aria-labelledby="finder-title" style="background: #202020; padding: calc(40 * var(--u)) 16px calc(72 * var(--u))">
@@ -216,7 +251,7 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 <div aria-hidden="true" style="width: 2px; height: calc(84 * var(--u)); background: #ffffff; flex: 0 0 2px; margin-top: 4px"></div>
 <p style="margin: 4px 0 0; font-size: max(11px, calc(14 * var(--u))); line-height: 1.35; font-weight: 600; color: #ffffff; max-width: calc(176 * var(--u))">Multiplicador neumático de ciclo continuo con certificación NFPA 70 NEC Clase I, División 2 para zonas clasificadas.</p>
 </div>
-<img src="/assets/product.png" alt="B-RAD Xtreme 1500 / 2000-M" style="width: calc(274 * var(--u)); height: calc(279 * var(--u)); object-fit: cover; align-self: center; display: block; margin-top: calc(-24 * var(--u))">
+<button type="button" onClick="{{c.openFicha}}" aria-label="Ver ficha rápida de B-RAD Xtreme 1500 / 2000-M" style="align-self: center; margin-top: calc(-24 * var(--u)); padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: 16px"><img src="/assets/product.png" alt="" style="width: calc(274 * var(--u)); height: calc(279 * var(--u)); object-fit: cover; display: block"></button>
 <div style="align-self: center; margin-top: calc(-26 * var(--u)); margin-left: calc(70 * var(--u)); display: flex; align-items: center; gap: 4px; background: #202020; border: {{c.toggleBorder}}; border-radius: 16px; padding: 3px">
 <button type="button" aria-pressed="{{metricPressed}}" onClick="{{setMetric}}" style="background: {{metricChip}}; color: #ffffff; border: 0; border-radius: 12px; padding: 0 calc(14 * var(--u)); min-height: 32px; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(18 * var(--u))); cursor: pointer">Nm / KG</button>
 <svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none" stroke="#9a9898" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4h19l-4-3M21 8H2l4 3"></path></svg>
@@ -229,8 +264,8 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 <div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: max(11px, calc(15 * var(--u))); font-weight: 600; color: #a3a1a1">PRECISIÓN / PESO</dt><dd style="margin: 0; font-size: max(12px, calc(16 * var(--u))); font-weight: 700">{{spec.weight}}</dd></div>
 </dl>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(12 * var(--u)); margin-top: auto">
-<a href="#" style="display: flex; align-items: center; justify-content: center; min-height: max(44px, calc(56 * var(--u))); background: #202020; color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(15px, calc(22 * var(--u))); letter-spacing: 0.02em; border-radius: calc(12 * var(--u)); text-align: center">VER FICHA RÁPIDA</a>
-<button type="button" onClick="{{c.pick}}" style="min-height: max(44px, calc(56 * var(--u))); background: {{c.ctaBg}}; color: #ffffff; border: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(15px, calc(22 * var(--u))); letter-spacing: 0.02em; border-radius: calc(12 * var(--u)); cursor: pointer">+ COTIZAR EQUIPO</button>
+<button type="button" onClick="{{c.openFicha}}" style="display: flex; align-items: center; justify-content: center; min-height: max(44px, calc(56 * var(--u))); background: #202020; color: #ffffff; border: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(15px, calc(22 * var(--u))); letter-spacing: 0.02em; border-radius: calc(12 * var(--u)); text-align: center; cursor: pointer">VER FICHA RÁPIDA</button>
+<button type="button" onClick="{{c.quote}}" style="min-height: max(44px, calc(56 * var(--u))); background: {{c.ctaBg}}; color: #ffffff; border: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(15px, calc(22 * var(--u))); letter-spacing: 0.02em; border-radius: calc(12 * var(--u)); cursor: pointer">+ COTIZAR EQUIPO</button>
 </div>
 </article>
 </sc-for>
@@ -238,6 +273,21 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 
 <div style="display: flex; justify-content: center">
 <a href="#" style="display: flex; align-items: center; justify-content: center; gap: 14px; box-sizing: border-box; width: min(100%, calc(349 * var(--u))); min-width: min(100%, 220px); height: max(48px, calc(72 * var(--u))); background: #d20f32; color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(20px, calc(31 * var(--u))); letter-spacing: 0.03em; border-radius: calc(12 * var(--u))">VER MÁS <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5f5f5" stroke-width="3" stroke-linecap="round"><path d="M12 3v18M3 12h18"></path></svg></a>
+</div>
+<div class="jr-dura" style="position: relative; margin-top: max(120px, calc(140 * var(--u)))">
+<div class="jr-card" style="position: relative; box-sizing: border-box; min-height: calc(401 * var(--u)); background-size: cover; background-position: center; background-color: #1a1a1a; border: 6px solid #6e6d6d; border-radius: calc(16 * var(--u)); padding: calc(40 * var(--u)) calc(41 * var(--u)) calc(30 * var(--u)); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: stretch; gap: 24px; transition: none">
+<div style="flex: 1 1 360px; max-width: calc(520 * var(--u)); display: flex; flex-direction: column; align-items: flex-start; gap: calc(14 * var(--u)); position: relative; z-index: 1">
+<h3 style="margin: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(34px, calc(58 * var(--u))); line-height: 1.1; color: #ffffff">DURAPAC SAFETY LOCK</h3>
+<span style="display: inline-flex; align-items: center; min-height: calc(51 * var(--u)); padding: 0 calc(14 * var(--u)); border: 1px solid #6e6d6d; border-radius: calc(16 * var(--u)); font-family: Antonio, sans-serif; font-weight: 700; font-size: max(20px, calc(30 * var(--u))); color: #ffffff">SDL 296PD</span>
+<p style="margin: 0; font-family: Inter, sans-serif; font-weight: 700; font-size: max(14px, calc(18 * var(--u))); line-height: 1.3; color: #ffffff">Capacidad de levante: 200 Toneladas / Tracción motorizada, Gato hidráulico con bloqueo mecánico seguro, diseñado para el levante eficiente de camiones mineros y maquinaria pesada</p>
+<button type="button" onClick="{{openDurapac}}" style="margin-top: auto; min-height: max(44px, calc(58 * var(--u))); padding: 0 calc(24 * var(--u)); background: #202020; border: 1px solid #6e6d6d; border-radius: calc(16 * var(--u)); color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(16px, calc(22 * var(--u))); letter-spacing: 0.02em; cursor: pointer">VER FICHA RÁPIDA</button>
+</div>
+<div class="jr-dura-right" style="flex: 0 1 calc(380 * var(--u)); display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 24px; position: relative; z-index: 1">
+<img src="/assets/durapac_logo.png" alt="Durapac" style="width: min(100%, calc(342 * var(--u))); height: auto; margin-top: calc(38 * var(--u)); display: block">
+<button type="button" onClick="{{quoteDurapac}}" style="min-height: max(44px, calc(56 * var(--u))); padding: 0 calc(26 * var(--u)); background: #d20f32; border: 0; border-radius: calc(16 * var(--u)); color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(16px, calc(22 * var(--u))); letter-spacing: 0.02em; cursor: pointer">+ COTIZAR EQUIPO</button>
+</div>
+</div>
+<button type="button" class="jr-dura-img" onClick="{{openDurapac}}" aria-label="Ver ficha rápida de Durapac Safety Lock SDL 296PD" style="position: absolute; left: 50%; bottom: calc(-16 * var(--u)); transform: translateX(-46%); width: calc(585 * var(--u)); padding: 0; border: 0; background: transparent; cursor: zoom-in; z-index: 2"><img src="/assets/durapac_sdl.png" alt="" style="width: 100%; height: auto; display: block; filter: drop-shadow(0 24px 30px rgba(0,0,0,0.6))"></button>
 </div>
 </div>
 </section>
@@ -303,9 +353,10 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 <p style="margin: calc(17 * var(--u)) 0 0; flex: 1 1 320px; max-width: calc(673 * var(--u)); min-width: min(100%, 300px); font-family: Inter, sans-serif; font-weight: 800; font-size: max(16px, calc(23 * var(--u))); line-height: 1.2; color: #f5f5f5">En minería e industria nadie entra a faena sin papeles al día. Cada herramienta e intervención de JR Componentes está respaldada por acreditaciones internacionales, especialistas certificados en fábrica y solidez gremial verificable en pantalla.</p>
 </div>
 
-<div class="jr-ally-row" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: stretch; gap: calc(32 * var(--u)) 0; margin-top: calc(51 * var(--u))">
+<div role="region" aria-roledescription="carrusel" aria-label="Aliados estratégicos" onMouseEnter="{{allyPause}}" onMouseLeave="{{allyResume}}" style="position: relative; margin-top: calc(24 * var(--u))">
+<div class="jr-ally-track" ref="{{allyTrackRef}}" onScroll="{{allyOnScroll}}" style="display: flex; gap: calc(32 * var(--u)); overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 30px 6px 34px; margin: 0 -6px">
 <sc-for list="{{allies}}" as="a" hint-placeholder-count="4">
-<article class="jr-ally" style="box-sizing: border-box; width: {{a.w}}; max-width: 100%; min-height: {{a.h}}; margin-top: {{a.mt}}; background-color: #1a1a1a; background-size: cover; background-position: center; border: 3px solid {{a.stroke}}; border-radius: calc(16 * var(--u)); padding: {{a.pad}}; display: flex; flex-direction: column; align-items: center; text-align: center">
+<article class="jr-ally" style="box-sizing: border-box; flex: 0 0 auto; scroll-snap-align: start; width: {{a.w}}; max-width: calc(100vw - 48px); min-height: {{a.h}}; margin-top: {{a.mt}}; background-color: #1a1a1a; background-size: cover; background-position: center; border: 3px solid {{a.stroke}}; border-radius: calc(16 * var(--u)); padding: {{a.pad}}; display: flex; flex-direction: column; align-items: center; text-align: center">
 <div style="width: 100%; height: {{a.logoH}}; display: flex; align-items: center; justify-content: center">
 <img src="{{a.logo}}" alt="{{a.logoAlt}}" style="width: {{a.logoW}}; max-width: 100%; max-height: 100%; object-fit: contain; display: block">
 </div>
@@ -315,11 +366,104 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 </article>
 </sc-for>
 </div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 4px">
+<div role="group" aria-label="Elegir aliado" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{allyDots}}" as="dt" hint-placeholder-count="4">
+<button type="button" aria-label="{{dt.label}}" aria-current="{{dt.current}}" onClick="{{dt.pick}}" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="display: block; width: {{dt.w}}; height: 8px; border-radius: 999px; background: {{dt.bg}}; transition: width .3s ease, background .3s ease"></span></button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 12px">
+<button type="button" aria-label="Aliado anterior" onClick="{{allyPrev}}" style="width: 52px; height: 52px; border-radius: 50%; border: 1px solid #6e6d6d; background: rgba(32,32,32,0.85); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<button type="button" aria-label="Aliado siguiente" onClick="{{allyNext}}" style="width: 52px; height: 52px; border-radius: 50%; border: 0; background: #d20f32; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+</div>
+</div>
+</div>
 </div>
 </section>
 
-<div class="jr-lower" style="background-color: #202020; background-size: 100% auto; background-position: center bottom; background-repeat: no-repeat">
+</sc-if>
 
+<sc-if value="{{isArr}}" hint-placeholder-val="{{ false }}">
+<section aria-labelledby="flota-title" style="background: #202020; padding: calc(8 * var(--u)) 16px calc(60 * var(--u))">
+<div style="max-width: calc(1440 * var(--u)); margin: 0 auto; display: flex; flex-direction: column; gap: calc(36 * var(--u))">
+<h2 id="flota-title" style="margin: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(30px, calc(50 * var(--u))); line-height: 1.15; color: #ffffff">FLOTA DISPONIBLE PARA PARADAS DE PLANTA Y FAENA</h2>
+<div style="background: #353434; border: calc(4 * var(--u)) solid #d20f32; border-radius: calc(16 * var(--u)); box-shadow: 0 0 calc(10 * var(--u)) rgba(210,15,50,0.8); padding: calc(20 * var(--u)) calc(30 * var(--u)) calc(24 * var(--u)); display: flex; flex-direction: column; gap: calc(16 * var(--u))">
+<div style="display: flex; flex-wrap: wrap; gap: 20px calc(48 * var(--u)); justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: calc(14 * var(--u)); flex: 1 1 520px; min-width: 0">
+<div style="font-size: max(14px, calc(22 * var(--u))); font-weight: 700; letter-spacing: 0.02em; color: #b5b3b3">FILTRAR POR NECESIDAD:</div>
+<div role="group" aria-label="Filtrar por necesidad" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{arrNeeds}}" as="an" hint-placeholder-count="3"><button type="button" aria-pressed="{{an.pressed}}" onClick="{{an.pick}}" style="background: {{an.bg}}; border: 1px solid {{an.border}}; border-radius: calc(6 * var(--u)); padding: 0 calc(12 * var(--u)); min-height: max(36px, calc(42 * var(--u))); font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(18 * var(--u))); cursor: pointer; color: #ffffff">{{an.label}}</button></sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: calc(14 * var(--u)); flex: 0 1 380px; min-width: 0">
+<div style="font-size: max(14px, calc(22 * var(--u))); font-weight: 700; letter-spacing: 0.02em; color: #b5b3b3">SISTEMA DE UNIDADES:</div>
+<div role="group" aria-label="Sistema de unidades" style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" aria-pressed="{{metricPressed}}" onClick="{{setMetric}}" style="background: {{metricBg}}; border: 0; border-radius: calc(6 * var(--u)); padding: 0 calc(12 * var(--u)); min-height: max(36px, calc(42 * var(--u))); font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(18 * var(--u))); cursor: pointer; color: #ffffff">Métrico (Nm / kg)</button>
+<button type="button" aria-pressed="{{imperialPressed}}" onClick="{{setImperial}}" style="background: {{imperialBg}}; border: 1px solid #5b5b5b; border-radius: calc(6 * var(--u)); padding: 0 calc(12 * var(--u)); min-height: max(36px, calc(42 * var(--u))); font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(18 * var(--u))); cursor: pointer; color: #ffffff">Imperial (ft-lb / lbs)</button>
+</div>
+</div>
+</div>
+<div style="height: 1px; background: #5b5b5b"></div>
+<div role="group" aria-label="Tecnología" style="display: flex; flex-wrap: wrap; gap: 10px calc(16 * var(--u))">
+<sc-for list="{{techs}}" as="tc" hint-placeholder-count="6"><button type="button" aria-pressed="{{tc.pressed}}" onClick="{{tc.pick}}" style="min-height: max(36px, calc(34 * var(--u))); padding: 0 calc(12 * var(--u)); border-radius: 999px; background: {{tc.bg}}; border: 1px solid {{tc.border}}; color: #f5f5f5; font-family: Inter, sans-serif; font-weight: 300; font-size: max(13px, calc(16 * var(--u))); cursor: pointer">{{tc.label}}</button></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px calc(48 * var(--u)); justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: calc(12 * var(--u)); flex: 0 1 calc(520 * var(--u)); min-width: min(100%, 260px)">
+<label for="arr-marca" style="font-size: max(14px, calc(22 * var(--u))); font-weight: 700; letter-spacing: 0.02em; color: #b5b3b3">FILTRAR POR MARCA OFICIAL:</label>
+<select id="arr-marca" style="background: #202020; color: #ffffff; border: 1px solid #5b5b5b; border-radius: 4px; padding: 0 calc(14 * var(--u)); min-height: max(40px, calc(42 * var(--u))); font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(18 * var(--u))); width: 100%"><option>Todas las marcas representadas (5)</option><option>RAD</option><option>TorsionX</option><option>Durapac</option><option>Milwaukee</option><option>Gedore</option></select>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px calc(24 * var(--u)); flex: 1 1 520px; justify-content: flex-end; min-width: 0">
+<label for="arr-torque" style="font-size: max(14px, calc(22 * var(--u))); font-weight: 700; letter-spacing: 0.02em; color: #b5b3b3">Torque mínimo requerido</label>
+<input id="arr-torque" class="jr-range" type="range" min="0" max="44000" step="500" value="{{arrTorque}}" onChange="{{onArrTorque}}" style="flex: 1 1 200px; max-width: calc(325 * var(--u)); min-width: 160px; height: 24px; margin: 0">
+<span style="font-size: max(14px, calc(18 * var(--u))); font-weight: 700; color: #ff6b7d; min-width: 110px">{{arrTorqueLabel}}</span>
+</div>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), calc(458 * var(--u)))); justify-content: space-between; gap: calc(32 * var(--u)); padding-top: 8px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="3">
+<article class="jr-card" style="background-color: #1a1a1a; background-size: cover; background-position: center; border: {{c.border}}; border-radius: calc(16 * var(--u)); box-sizing: border-box; width: 100%; min-height: calc(597 * var(--u)); padding: calc(16 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u)); display: flex; flex-direction: column; gap: calc(10 * var(--u)); min-width: 0">
+<div style="display: flex; gap: calc(14 * var(--u)); align-items: flex-start">
+<h3 style="margin: 0; padding-left: calc(14 * var(--u)); font-family: Antonio, sans-serif; font-weight: 700; font-size: max(22px, calc(30 * var(--u))); line-height: 1.25; color: #ffffff; flex: 0 0 auto">B-RAD Xtreme<br>1500 / 2000-M</h3>
+<div aria-hidden="true" style="width: 2px; height: calc(84 * var(--u)); background: #ffffff; flex: 0 0 2px; margin-top: 4px"></div>
+<p style="margin: 4px 0 0; font-size: max(11px, calc(14 * var(--u))); line-height: 1.35; font-weight: 600; color: #ffffff; max-width: calc(176 * var(--u))">Multiplicador neumático de ciclo continuo con certificación NFPA 70 NEC Clase I, División 2 para zonas clasificadas.</p>
+</div>
+<button type="button" onClick="{{c.openFicha}}" aria-label="Ver ficha rápida de B-RAD Xtreme 1500 / 2000-M" style="align-self: center; margin-top: calc(-24 * var(--u)); padding: 0; border: 0; background: transparent; cursor: zoom-in; border-radius: 16px"><img src="/assets/product.png" alt="" style="width: calc(274 * var(--u)); height: calc(279 * var(--u)); object-fit: cover; display: block"></button>
+<div style="align-self: center; margin-top: calc(-26 * var(--u)); margin-left: calc(70 * var(--u)); display: flex; align-items: center; gap: 4px; background: #202020; border: {{c.toggleBorder}}; border-radius: 16px; padding: 3px">
+<button type="button" aria-pressed="{{metricPressed}}" onClick="{{setMetric}}" style="background: {{metricChip}}; color: #ffffff; border: 0; border-radius: 12px; padding: 0 calc(14 * var(--u)); min-height: 32px; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(18 * var(--u))); cursor: pointer">Nm / KG</button>
+<svg aria-hidden="true" width="22" height="12" viewBox="0 0 22 12" fill="none" stroke="#9a9898" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4h19l-4-3M21 8H2l4 3"></path></svg>
+<button type="button" aria-pressed="{{imperialPressed}}" onClick="{{setImperial}}" style="background: {{imperialChip}}; color: #ffffff; border: 0; border-radius: 12px; padding: 0 calc(14 * var(--u)); min-height: 32px; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(18 * var(--u))); cursor: pointer">ft - lb</button>
+</div>
+<dl style="margin: 0; background: #202020; border-radius: calc(16 * var(--u)); padding: calc(16 * var(--u)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(10 * var(--u)) calc(16 * var(--u))">
+<div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: max(11px, calc(15 * var(--u))); font-weight: 600; color: #a3a1a1">RANGO DE TORQUE</dt><dd style="margin: 0; font-size: max(12px, calc(16 * var(--u))); font-weight: 700">{{spec.range}}</dd></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: max(11px, calc(15 * var(--u))); font-weight: 600; color: #a3a1a1">DRIVE SIZE</dt><dd style="margin: 0; font-size: max(12px, calc(16 * var(--u))); font-weight: 700">1"</dd></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: max(11px, calc(15 * var(--u))); font-weight: 600; color: #a3a1a1">VELOCIDAD / RÉGIMEN</dt><dd style="margin: 0; font-size: max(12px, calc(16 * var(--u))); font-weight: 700">12.0 RPM</dd></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><dt style="font-size: max(11px, calc(15 * var(--u))); font-weight: 600; color: #a3a1a1">PRECISIÓN / PESO</dt><dd style="margin: 0; font-size: max(12px, calc(16 * var(--u))); font-weight: 700">{{spec.weight}}</dd></div>
+</dl>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(12 * var(--u)); margin-top: auto">
+<button type="button" onClick="{{c.openFicha}}" style="display: flex; align-items: center; justify-content: center; min-height: max(44px, calc(56 * var(--u))); background: #202020; color: #ffffff; border: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(15px, calc(22 * var(--u))); letter-spacing: 0.02em; border-radius: calc(12 * var(--u)); text-align: center; cursor: pointer">VER FICHA RÁPIDA</button>
+<button type="button" onClick="{{c.quote}}" style="min-height: max(44px, calc(56 * var(--u))); background: {{c.ctaBg}}; color: #ffffff; border: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(15px, calc(22 * var(--u))); letter-spacing: 0.02em; border-radius: calc(12 * var(--u)); cursor: pointer">+ COTIZAR EQUIPO</button>
+</div>
+</article>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: center">
+<a href="#" style="display: flex; align-items: center; justify-content: center; gap: 14px; box-sizing: border-box; width: min(100%, calc(349 * var(--u))); min-width: min(100%, 220px); height: max(48px, calc(72 * var(--u))); background: #d20f32; color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(20px, calc(31 * var(--u))); letter-spacing: 0.03em; border-radius: calc(16 * var(--u))">VER MÁS <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5f5f5" stroke-width="3" stroke-linecap="round"><path d="M12 3v18M3 12h18"></path></svg></a>
+</div>
+</div>
+</section>
+<section aria-labelledby="flujo-title" style="background: #202020; padding: calc(40 * var(--u)) 16px calc(80 * var(--u))">
+<div style="max-width: calc(1440 * var(--u)); margin: 0 auto; display: flex; flex-direction: column; gap: calc(34 * var(--u))">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px">
+<h2 id="flujo-title" style="margin: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(34px, calc(75 * var(--u))); line-height: 1.1; color: #ffffff">FLUJO DE ARRIENDO EN 4 PASOS</h2>
+<button type="button" onClick="{{startRental}}" style="min-height: max(52px, calc(72 * var(--u))); width: min(100%, calc(349 * var(--u))); min-width: min(100%, 260px); background: #d20f32; border: 0; border-radius: calc(16 * var(--u)); color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(20px, calc(31 * var(--u))); letter-spacing: 0.02em; cursor: pointer">INICIAR PASO 1 AHORA</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 20px calc(22 * var(--u))"><article class="jr-step" style="box-sizing: border-box; flex: 1 1 260px; max-width: calc(342 * var(--u)); min-height: max(220px, calc(251 * var(--u))); margin-top: 0px; padding: calc(38 * var(--u)) calc(36 * var(--u)) calc(24 * var(--u)); background: linear-gradient(180deg, #1d2027 40%, #a3132f 100%); border: 4px solid #d20f32; border-radius: calc(16 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u))"><span style="font-family: Inter, sans-serif; font-weight: 700; font-size: max(26px, calc(36 * var(--u))); line-height: 1.1; color: #ff4d63">Etapa 1</span><h3 style="margin: calc(10 * var(--u)) 0 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(17px, calc(20 * var(--u))); color: #ffffff">SOLICITUD Y VALIDACIÓN TÉCNICA</h3><p style="margin: 0; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(14 * var(--u))); line-height: 1.35; color: #c1bebe">Revisamos tu requerimiento de torque o tonelaje, tipo de unión crítica y plazo de parada de planta para recomendar el kit óptimo.</p></article><article class="jr-step" style="box-sizing: border-box; flex: 1 1 260px; max-width: calc(342 * var(--u)); min-height: max(220px, calc(237 * var(--u))); margin-top: calc(29 * var(--u)); padding: calc(38 * var(--u)) calc(36 * var(--u)) calc(24 * var(--u)); background: #1d2027; border: 4px solid #6e6d6d; border-radius: calc(16 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u))"><span style="font-family: Inter, sans-serif; font-weight: 700; font-size: max(26px, calc(36 * var(--u))); line-height: 1.1; color: #ff4d63">Etapa 2</span><h3 style="margin: calc(10 * var(--u)) 0 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(17px, calc(20 * var(--u))); color: #ffffff">VERIFICACIÓN Y CERTIFICADO ISO 17025</h3><p style="margin: 0; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(14 * var(--u))); line-height: 1.35; color: #c1bebe">Inspeccionamos mecánicamente el equipo, validamos baterías/mangueras y emitimos certificado de calibración vigente.</p></article><article class="jr-step" style="box-sizing: border-box; flex: 1 1 260px; max-width: calc(342 * var(--u)); min-height: max(220px, calc(237 * var(--u))); margin-top: calc(29 * var(--u)); padding: calc(38 * var(--u)) calc(36 * var(--u)) calc(24 * var(--u)); background: #1d2027; border: 4px solid #6e6d6d; border-radius: calc(16 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u))"><span style="font-family: Inter, sans-serif; font-weight: 700; font-size: max(26px, calc(36 * var(--u))); line-height: 1.1; color: #ff4d63">Etapa 3</span><h3 style="margin: calc(10 * var(--u)) 0 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(17px, calc(20 * var(--u))); color: #ffffff">ENTREGA O DESPACHO A FAENA</h3><p style="margin: 0; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(14 * var(--u))); line-height: 1.35; color: #c1bebe">Retiro express en Antofagasta, Calama o Santiago, o coordinación logística directa hacia tu faena minera o industrial.</p></article><article class="jr-step" style="box-sizing: border-box; flex: 1 1 260px; max-width: calc(342 * var(--u)); min-height: max(220px, calc(237 * var(--u))); margin-top: calc(29 * var(--u)); padding: calc(38 * var(--u)) calc(36 * var(--u)) calc(24 * var(--u)); background: #1d2027; border: 4px solid #6e6d6d; border-radius: calc(16 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u))"><span style="font-family: Inter, sans-serif; font-weight: 700; font-size: max(26px, calc(36 * var(--u))); line-height: 1.1; color: #ff4d63">Etapa 4</span><h3 style="margin: calc(10 * var(--u)) 0 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(17px, calc(20 * var(--u))); color: #ffffff">SOPORTE TÉCNICO CONTINUO</h3><p style="margin: 0; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(14 * var(--u))); line-height: 1.35; color: #c1bebe">Acompañamiento telefónico o en terreno durante todo el proyecto, con reposición rápida ante cualquier eventualidad.</p></article></div>
+</div>
+</section>
+</sc-if>
+<div class="{{lowerClass}}" style="background-color: #202020; background-size: 100% auto; background-position: center bottom; background-repeat: no-repeat">
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
 <section aria-labelledby="potencia-title" style="position: relative; padding: calc(55 * var(--u)) 16px calc(40 * var(--u))">
 <div style="max-width: calc(1440 * var(--u)); margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 40px 0">
 <div class="jr-pot-text" style="width: calc(545 * var(--u)); margin: calc(120 * var(--u)) 0 0 calc(-15 * var(--u)); display: flex; flex-direction: column; align-items: flex-start">
@@ -342,9 +486,189 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 </sc-if>
 </button>
 </sc-for>
+<button type="button" class="jr-reel-arrow" aria-label="Video anterior" onClick="{{reelPrev}}" style="position: absolute; left: -2%; top: 53.9%; transform: translate(-100%, -50%); z-index: 5; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #d20f32; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<button type="button" class="jr-reel-arrow" aria-label="Video siguiente" onClick="{{reelNext}}" style="position: absolute; right: -2%; top: 50.2%; transform: translate(100%, -50%); z-index: 5; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #d20f32; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
 </div>
 </div>
 </section>
+</sc-if>
+
+<sc-if value="{{fichaOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-modal="true" aria-labelledby="pv-title" class="jr-pv" style="position: fixed; inset: 0; z-index: 95; overflow-y: auto; background: #202020; font-family: Inter, sans-serif; color: #f5f5f5">
+<div style="position: sticky; top: 0; z-index: 3; background: rgba(32,32,32,0.97); border-bottom: 1px solid #3a3a3a; box-shadow: 0 6px 20px rgba(0,0,0,0.35)">
+<div style="max-width: calc(1440 * var(--u)); margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<button type="button" onClick="{{closeFicha}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 10px; background: transparent; border: 1px solid #5b5b5b; border-radius: 999px; color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.03em; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>VOLVER AL CATÁLOGO</button>
+<nav aria-label="Ruta" class="jr-hide-sm" style="font-size: 14px; color: #a3a1a1; display: flex; gap: 8px; flex-wrap: wrap"><span>Catálogo</span><span aria-hidden="true">/</span><span>{{pv.cat}}</span><span aria-hidden="true">/</span><span style="color: #f5f5f5; font-weight: 600">{{pv.name}}</span></nav>
+<button type="button" aria-label="Cerrar" onClick="{{closeFicha}}" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #5b5b5b; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</div>
+
+<div style="max-width: calc(1440 * var(--u)); margin: 0 auto; padding: calc(40 * var(--u)) 16px calc(80 * var(--u)); display: flex; flex-direction: column; gap: calc(56 * var(--u))">
+<div style="display: flex; flex-wrap: wrap; gap: 40px calc(64 * var(--u)); align-items: flex-start">
+
+<div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div class="jr-card" style="position: relative; aspect-ratio: 1 / 1; max-height: 680px; background-size: cover; background-position: center; border: 1px solid #3a3a3a; border-radius: 20px; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: none">
+<sc-if value="{{photoIsReal}}" hint-placeholder-val="{{ true }}">
+<img src="{{photoSrc}}" alt="{{photoAlt}}" style="width: 78%; height: 78%; object-fit: contain; display: block; filter: drop-shadow(0 24px 36px rgba(0,0,0,0.6))">
+</sc-if>
+<sc-if value="{{photoIsPending}}" hint-placeholder-val="{{ false }}">
+<div style="width: 70%; height: 70%; border: 2px dashed #6e6d6d; border-radius: 16px; background: rgba(32,32,32,0.75); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 16px; box-sizing: border-box">
+<svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#a3a1a1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+<span style="font-weight: 700; font-size: 16px; color: #f5f5f5">{{photoAlt}}</span>
+<span style="font-size: 14px; color: #a3a1a1">Foto por cargar</span>
+</div>
+</sc-if>
+<button type="button" aria-label="Foto anterior" onClick="{{photoPrev}}" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: 1px solid #5b5b5b; background: rgba(32,32,32,0.85); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<button type="button" aria-label="Foto siguiente" onClick="{{photoNext}}" style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: 1px solid #5b5b5b; background: rgba(32,32,32,0.85); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+<span style="position: absolute; right: 14px; bottom: 14px; padding: 6px 12px; border-radius: 999px; background: rgba(32,32,32,0.85); font-size: 13px; font-weight: 700">{{photoCounter}}</span>
+</div>
+<div role="group" aria-label="Fotos del producto" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{photos}}" as="ph" hint-placeholder-count="5">
+<button type="button" aria-label="{{ph.label}}" aria-pressed="{{ph.pressed}}" onClick="{{ph.pick}}" style="aspect-ratio: 1 / 1; padding: 0; border: 2px solid {{ph.border}}; border-radius: 12px; background: #2a2a2a; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<sc-if value="{{ph.real}}" hint-placeholder-val="{{ false }}"><img src="{{ph.src}}" alt="" style="width: 86%; height: 86%; object-fit: contain; display: block"></sc-if>
+<sc-if value="{{ph.pending}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8f8d8d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></sc-if>
+</button>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="font-weight: 700; font-size: 14px; letter-spacing: 0.04em; color: #ffd230">{{pv.eyebrow}}</div>
+<h2 id="pv-title" style="margin: -8px 0 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(36px, calc(60 * var(--u))); line-height: 1.05; color: #ffffff">{{pv.name}}</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{pv.chips}}" as="pc" hint-placeholder-count="3"><span style="padding: 6px 12px; border-radius: 999px; border: 1px solid {{pc.border}}; font-size: 13px; font-weight: 700">{{pc.label}}</span></sc-for>
+</div>
+<p style="margin: 0; font-size: max(16px, calc(19 * var(--u))); line-height: 1.5; color: #f5f5f5">{{pv.desc}}</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px">
+<span style="font-weight: 700; font-size: 14px; letter-spacing: 0.04em; color: #b5b3b3">DATOS CLAVE</span>
+<sc-if value="{{pv.hasUnits}}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Unidades" style="display: flex; align-items: center; gap: 4px; background: #2a2a2a; border: 1px solid #5b5b5b; border-radius: 14px; padding: 3px">
+<button type="button" aria-pressed="{{metricPressed}}" onClick="{{setMetric}}" style="background: {{metricChip}}; color: #ffffff; border: 0; border-radius: 11px; padding: 0 14px; min-height: 34px; font-family: Inter, sans-serif; font-weight: 700; font-size: 14px; cursor: pointer">Nm / kg</button>
+<button type="button" aria-pressed="{{imperialPressed}}" onClick="{{setImperial}}" style="background: {{imperialChip}}; color: #ffffff; border: 0; border-radius: 11px; padding: 0 14px; min-height: 34px; font-family: Inter, sans-serif; font-weight: 700; font-size: 14px; cursor: pointer">ft-lb / lb</button>
+</div></sc-if>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{pv.keys}}" as="kk" hint-placeholder-count="4"><div style="background: #2a2a2a; border-radius: 14px; padding: 14px 16px"><dt style="font-size: 13px; font-weight: 600; color: #a3a1a1">{{kk.label}}</dt><dd style="margin: 4px 0 0; font-size: 18px; font-weight: 700">{{kk.value}}</dd></div></sc-for>
+</dl>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; margin-top: 4px">
+<button type="button" onClick="{{fichaQuote}}" style="min-height: 60px; padding: 0 18px; background: #d20f32; color: #ffffff; border: 0; border-radius: 14px; font-family: Antonio, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 0.02em; cursor: pointer">+ COTIZAR EQUIPO</button>
+<a href="https://wa.me/56931148732" target="_blank" rel="noopener" style="min-height: 60px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid #6e6d6d; border-radius: 14px; color: #ffffff; font-family: Antonio, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 0.02em">HABLAR CON UN ESPECIALISTA</a>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 0">
+<div role="tablist" aria-label="Información del producto" style="display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #3a3a3a">
+<sc-for list="{{pvTabs}}" as="tb" hint-placeholder-count="3">
+<button type="button" role="tab" aria-selected="{{tb.selected}}" onClick="{{tb.pick}}" style="min-height: 52px; padding: 0 22px; background: transparent; border: 0; border-bottom: 3px solid {{tb.border}}; color: {{tb.color}}; font-family: Antonio, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 0.03em; cursor: pointer">{{tb.label}}</button>
+</sc-for>
+</div>
+<div role="tabpanel" style="padding-top: 28px">
+<sc-if value="{{tabDesc}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 28px calc(64 * var(--u))">
+<div style="flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; font-size: max(16px, calc(18 * var(--u))); line-height: 1.6">
+<p style="margin: 0">{{pv.intro}}</p>
+<div style="border: 2px dashed #5b5b5b; border-radius: 16px; padding: 20px 22px; color: #a3a1a1; font-size: 16px; line-height: 1.55">[DESCRIPCIÓN COMPLETA DEL PRODUCTO — por definir: para qué faenas sirve, ventajas frente a otros equipos, cómo se opera y condiciones de arriendo.]</div>
+</div>
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="background: #2a2a2a; border-radius: 16px; padding: 20px 22px">
+<h3 style="margin: 0 0 10px; font-family: Antonio, sans-serif; font-weight: 700; font-size: 24px; color: #ffffff">Aplicaciones</h3>
+<p style="margin: 0; color: #a3a1a1; font-size: 15px; line-height: 1.5">[POR DEFINIR]</p>
+</div>
+<div style="background: #2a2a2a; border-radius: 16px; padding: 20px 22px">
+<h3 style="margin: 0 0 10px; font-family: Antonio, sans-serif; font-weight: 700; font-size: 24px; color: #ffffff">Qué incluye</h3>
+<p style="margin: 0; color: #a3a1a1; font-size: 15px; line-height: 1.5">[POR DEFINIR]</p>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{tabSpecs}}" hint-placeholder-val="{{ false }}">
+<dl style="margin: 0; max-width: 900px; border: 1px solid #3a3a3a; border-radius: 16px; overflow: hidden">
+<sc-for list="{{fichaRows}}" as="fr" hint-placeholder-count="10">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; padding: 13px 18px; background: {{fr.bg}}">
+<dt style="font-size: 15px; font-weight: 600; color: #b5b3b3">{{fr.label}}</dt>
+<dd style="margin: 0; font-size: 16px; font-weight: 700; color: {{fr.color}}; font-style: {{fr.style}}">{{fr.value}}</dd>
+</div>
+</sc-for>
+</dl>
+</sc-if>
+<sc-if value="{{tabDocs}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; max-width: 900px">
+<a href="#" style="display: flex; align-items: center; gap: 14px; padding: 18px 20px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 16px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d20f32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"></path><path d="M14 3v4h4M9 13h6M9 17h6"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700; font-size: 16px; color: #ffffff">Ficha técnica (PDF)</span><span style="font-size: 14px; color: #a3a1a1">Archivo por cargar</span></span></a>
+<a href="#" style="display: flex; align-items: center; gap: 14px; padding: 18px 20px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 16px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d20f32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"></path><path d="M14 3v4h4M9 14l2 2 4-4"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700; font-size: 16px; color: #ffffff">Certificado de calibración ISO 17025 (PDF)</span><span style="font-size: 14px; color: #a3a1a1">Archivo por cargar</span></span></a>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{quoteOpen}}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 90">
+<button type="button" aria-label="Cerrar cotizador" onClick="{{closeQuote}}" style="position: absolute; inset: 0; width: 100%; background: rgba(32,32,32,0.92); border: 0; cursor: default"></button>
+<button type="button" class="jr-q-xout" aria-label="Cerrar cotizador" onClick="{{closeQuote}}" style="position: absolute; top: 50%; right: calc(min(100%, max(520px, calc(827 * var(--u)))) + 24px); transform: translateY(-50%); width: 52px; height: 52px; border-radius: 50%; border: 1px solid #6e6d6d; background: #202020; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<aside role="dialog" aria-modal="true" aria-labelledby="quote-title" style="position: absolute; top: 0; right: 0; bottom: 0; box-sizing: border-box; width: min(100%, max(520px, calc(827 * var(--u)))); background: #403f3f; border-left: 5px solid #6e6d6d; border-radius: 24px 0 0 24px; overflow-y: auto; display: flex; flex-direction: column; font-family: Inter, sans-serif; color: #ffffff">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(28 * var(--u)) calc(54 * var(--u)) calc(22 * var(--u)); border-bottom: 2px solid #6e6d6d">
+<h2 id="quote-title" style="margin: 0; font-family: Antonio, sans-serif; font-weight: 700; font-size: max(30px, calc(45.7 * var(--u))); line-height: 1.1">Cotizador Rápido</h2>
+<button type="button" class="jr-q-xin" aria-label="Cerrar cotizador" onClick="{{closeQuote}}" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #6e6d6d; background: #202020; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<form onSubmit="{{onQuoteSubmit}}" style="padding: calc(20 * var(--u)) calc(54 * var(--u)) calc(40 * var(--u)); display: flex; flex-direction: column; gap: calc(22 * var(--u))">
+
+<div style="background: #202020; border: 2px solid #6e6d6d; border-radius: 16px; padding: calc(12 * var(--u)) calc(12 * var(--u)) calc(14 * var(--u)); display: flex; flex-direction: column; gap: calc(7 * var(--u))">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 calc(12 * var(--u)) calc(6 * var(--u))">
+<span style="font-weight: 700; font-size: max(13px, calc(16 * var(--u))); letter-spacing: 0.02em; color: #c1bebe">EQUIPOS / SERVICIOS SELECCIONADOS EN TU SOLICITUD</span>
+<sc-if value="{{quoteHasItems}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{clearQuote}}" style="background: transparent; border: 0; padding: 8px 0; color: #ff6b7d; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(16 * var(--u))); cursor: pointer; white-space: nowrap">Limpiar lista</button></sc-if>
+</div>
+<sc-for list="{{quoteItems}}" as="qi" hint-placeholder-count="2">
+<div style="background: #403f3f; border-radius: 12px; min-height: calc(86 * var(--u)); padding: calc(10 * var(--u)) calc(16 * var(--u)) calc(10 * var(--u)) calc(22 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<span style="font-weight: 700; font-size: max(15px, calc(19 * var(--u)))">{{qi.name}}</span>
+<span style="font-weight: 500; font-size: max(13px, calc(17 * var(--u))); color: #c1bebe">{{qi.sub}}</span>
+</div>
+<button type="button" aria-label="Quitar de la solicitud" onClick="{{qi.remove}}" style="flex: 0 0 auto; width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</sc-for>
+<sc-if value="{{quoteEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="background: #403f3f; border-radius: 12px; padding: calc(18 * var(--u)) calc(22 * var(--u)); font-size: max(14px, calc(16 * var(--u))); color: #c1bebe">Aún no agregas equipos. Usa "+ Cotizar equipo" en el catálogo o describe lo que necesitas abajo.</div>
+</sc-if>
+</div>
+
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: calc(14 * var(--u))">
+<legend style="padding: 0; margin-bottom: calc(14 * var(--u)); font-weight: 700; font-size: max(13px, calc(16 * var(--u))); letter-spacing: 0.02em; color: #c1bebe">1. MODALIDAD REQUERIDA *</legend>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 6px">
+<sc-for list="{{modalities}}" as="mo" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{mo.pressed}}" onClick="{{mo.pick}}" style="min-height: max(44px, calc(42 * var(--u))); padding: 6px 10px; background: {{mo.bg}}; border: 1px solid {{mo.border}}; border-radius: 12px; color: #ffffff; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(16 * var(--u))); cursor: pointer">{{mo.label}}</button>
+</sc-for>
+</div>
+</fieldset>
+
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column">
+<legend style="padding: 0; margin-bottom: calc(14 * var(--u)); font-weight: 700; font-size: max(13px, calc(16 * var(--u))); letter-spacing: 0.02em; color: #c1bebe">2. SUCURSAL MÁS CERCANA *</legend>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 6px">
+<sc-for list="{{branches}}" as="br" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{br.pressed}}" onClick="{{br.pick}}" style="min-height: max(44px, calc(38 * var(--u))); padding: 6px 10px; display: flex; align-items: center; justify-content: center; gap: 8px; background: {{br.bg}}; border: 1px solid {{br.border}}; border-radius: 12px; color: #ffffff; font-family: Inter, sans-serif; font-weight: 700; font-size: max(13px, calc(16 * var(--u))); cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>{{br.label}}</button>
+</sc-for>
+</div>
+</fieldset>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: calc(16 * var(--u)) calc(24 * var(--u))">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="q-rut" style="font-weight: 700; font-size: max(13px, calc(16 * var(--u))); color: #c1bebe">RUT EMPRESA *</label><input id="q-rut" class="jr-qin" type="text" name="rut" placeholder="XX.XXX.XXX-X" required></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="q-nombre" style="font-weight: 700; font-size: max(13px, calc(16 * var(--u))); color: #c1bebe">NOMBRE Y CARGO *</label><input id="q-nombre" class="jr-qin" type="text" name="nombre" placeholder="Nombre y cargo" autocomplete="name" required></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="q-tel" style="font-weight: 700; font-size: max(13px, calc(16 * var(--u))); color: #c1bebe">TELÉFONO / WHATSAPP *</label><input id="q-tel" class="jr-qin" type="tel" name="telefono" placeholder="+56 9 XXXXXXX" autocomplete="tel" required></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="q-mail" style="font-weight: 700; font-size: max(13px, calc(16 * var(--u))); color: #c1bebe">CORREO CORPORATIVO *</label><input id="q-mail" class="jr-qin" type="email" name="email" placeholder="nombre@empresa.cl" autocomplete="email" required></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="q-det" style="font-weight: 700; font-size: max(13px, calc(16 * var(--u))); color: #c1bebe">DETALLE DE FAENA, PLAZO DE ARRIENDO O PAR REQUERIDO (OPCIONAL)</label><textarea id="q-det" class="jr-qin" name="detalle" rows="2" placeholder="Faena, plazo de arriendo o torque requerido" style="padding-top: 12px; resize: vertical"></textarea></div>
+
+<sc-if value="{{quoteSent}}" hint-placeholder-val="{{ false }}"><div role="status" style="background: #202020; border: 1px solid #ffd230; border-radius: 12px; padding: 14px 18px; font-weight: 700; font-size: 15px; color: #ffd230">Solicitud enviada. Un ingeniero de aplicación te contactará pronto.</div></sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: calc(14 * var(--u)) calc(56 * var(--u)); margin-top: calc(6 * var(--u))">
+<button type="button" onClick="{{sendWhatsApp}}" style="flex: 1 1 240px; min-height: max(56px, calc(75 * var(--u))); padding: 8px 20px; background: #6e6d6d; border: 0; border-radius: 14px; color: #ffffff; font-family: Inter, sans-serif; font-weight: 700; font-size: max(14px, calc(17 * var(--u))); cursor: pointer">ENVIAR A WHATSAPP TÉCNICO</button>
+<button type="submit" style="flex: 1 1 240px; min-height: max(56px, calc(75 * var(--u))); padding: 8px 20px; display: flex; align-items: center; justify-content: center; gap: 16px; background: #d20f32; border: 0; border-radius: 14px; color: #ffffff; font-family: Inter, sans-serif; font-weight: 700; font-size: max(14px, calc(17 * var(--u))); text-align: left; cursor: pointer">ENVIAR SOLICITUD DE COTIZACIÓN / RESERVA<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button>
+</div>
+</form>
+</aside>
+</div>
+</sc-if>
 
 <sc-if value="{{lightboxOpen}}" hint-placeholder-val="{{ false }}">
 <div role="dialog" aria-modal="true" aria-label="Video ampliado" style="position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center; padding: 24px">
@@ -356,6 +680,7 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 </div>
 </sc-if>
 
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
 <section aria-labelledby="casos-title" style="padding: calc(46 * var(--u)) 16px calc(60 * var(--u))">
 <div style="max-width: calc(1440 * var(--u)); margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: calc(36 * var(--u))">
 <h2 id="casos-title" style="margin: 0; max-width: calc(928 * var(--u)); font-family: Antonio, sans-serif; font-weight: 700; font-size: max(34px, calc(70 * var(--u))); line-height: 1.12; color: #ffffff; text-align: center">27 Operaciones Críticas Respaldadas por JR Componentes</h2>
@@ -374,6 +699,7 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 </div>
 </div>
 </section>
+</sc-if>
 
 <section aria-labelledby="form-title" style="padding: calc(40 * var(--u)) 16px calc(30 * var(--u))">
 <div class="jr-form-box" style="box-sizing: border-box; max-width: calc(1259 * var(--u)); margin: 0 auto; min-height: calc(390 * var(--u)); background: #d20f32; border: 1px solid rgba(210,15,50,0.65); border-radius: calc(16 * var(--u)); padding: calc(47 * var(--u)) calc(71 * var(--u)) calc(40 * var(--u)) calc(75 * var(--u)); display: flex; justify-content: space-between; gap: 32px calc(60 * var(--u))">
@@ -419,7 +745,7 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d20f32" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
 <div style="font-family: Inter, sans-serif; font-weight: 700; font-size: max(15px, calc(21 * var(--u))); color: #f5f5f5; margin-top: calc(14 * var(--u))">{{lo.city}}</div>
 <div style="font-family: Inter, sans-serif; font-weight: 400; font-size: max(13px, calc(18.6 * var(--u))); color: #f5f5f5; margin-top: calc(8 * var(--u))">{{lo.address}}</div>
-<div style="font-family: Inter, sans-serif; font-weight: 400; font-size: max(13px, calc(18.6 * var(--u))); color: #a3a1a1">{{lo.note}}</div>
+<div style="font-family: Inter, sans-serif; font-weight: 400; font-size: max(13px, calc(18.6 * var(--u))); color: #c1bebe">{{lo.note}}</div>
 </div>
 </sc-for>
 </div>
@@ -438,19 +764,38 @@ a{color:#f5f5f5;text-decoration:none}a:hover{color:#ffffff}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":6700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"pagina":{"editor":"enum","options":["inicio","arriendo"],"default":"inicio"},"$preview":{"width":1920,"height":7650}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { need: 'todos', units: 'metric', torque: 0, picked: 0, menuOpen: false, scrolled: false, center: 0, lightbox: -1, caseFilter: 'todos', client: 0, sent: false };
+    this.state = { need: 'todos', units: 'metric', torque: 0, picked: 0, menuOpen: false, scrolled: false, center: 0, lightbox: -1, caseFilter: 'todos', client: 0, sent: false, quoteOpen: false, quoteItems: [], modality: 'arriendo', branch: 'antofagasta', quoteSent: false, ficha: -1, photo: 0, pvTab: 'desc', allyIdx: 0, page: (props && props.pagina === 'arriendo') ? 'arriendo' : 'inicio', pvProd: 'brad', arrNeed: 'todos', arrTech: 'todas', arrTorque: 8500 };
     this.onScroll = this.onScroll.bind(this);
   }
   componentDidMount() {
     window.addEventListener('scroll', this.onScroll, { passive: true });
     this.onScroll();
+    var self = this;
+    var reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (!reduce) this.allyTimer = setInterval(function () { if (!self.allyPaused) self.allyGo(1, true); }, 5000);
   }
   componentWillUnmount() {
     window.removeEventListener('scroll', this.onScroll);
+    if (this.allyTimer) clearInterval(this.allyTimer);
+  }
+  allyStep() {
+    var t = this.allyTrack;
+    if (!t || !t.children.length) return 1;
+    var first = t.children[0], second = t.children[1];
+    return second ? (second.offsetLeft - first.offsetLeft) : first.offsetWidth;
+  }
+  allyGo(dir, loop) {
+    var t = this.allyTrack;
+    if (!t) return;
+    var max = t.scrollWidth - t.clientWidth - 2;
+    if (dir > 0 && t.scrollLeft >= max) { t.scrollTo({ left: 0 }); return; }
+    if (dir < 0 && t.scrollLeft <= 2) { t.scrollTo({ left: t.scrollWidth }); return; }
+    t.scrollBy({ left: dir * this.allyStep() });
   }
   onScroll() {
     var y = window.scrollY || document.documentElement.scrollTop || 0;
@@ -467,6 +812,7 @@ class Component extends DCLogic {
       { title: 'Hay que saber hablar', poster: '/assets/video2_poster.jpg', src: null },
       { title: 'Tenemos stock', poster: '/assets/video3_poster.jpg', src: null }
     ];
+    var allyCount = 4; // TODO: igual al número de aliados en el arreglo
     var slots = [
       { left: '31.76%', top: '21.33%', width: '36.94%', height: '63.87%' },
       { left: '0%', top: '28%', width: '29.46%', height: '51.66%' },
@@ -490,18 +836,103 @@ class Component extends DCLogic {
       ? (metric ? 'Cubre hasta 15.000 Nm (todos los rangos)' : 'Cubre hasta 11.063 ft-lb (todos los rangos)')
       : (metric ? 'Desde ' + fmt(t) + ' Nm' : 'Desde ' + fmt(t * 0.7376) + ' ft-lb');
     var spec = metric
-      ? { range: '700 – 4.700 Nm', weight: '±3.0% • 6.1 kg' }
-      : { range: '516 – 3.467 ft-lb', weight: '±3.0% • 13.4 lb' };
+      ? { range: '700 – 4.700 Nm', weight: '±3.0% • 6.1 kg', kg: '6.1 kg' }
+      : { range: '516 – 3.467 ft-lb', weight: '±3.0% • 13.4 lb', kg: '13.4 lb' };
+    // TODO: reemplazar las fotos pendientes (src: null) y los datos [POR DEFINIR] por los reales.
+    var prods = {
+      brad: {
+        eyebrow: 'TORQUE NEUMÁTICO · B-RAD XTREME', cat: 'Torque neumático', name: 'B-RAD Xtreme 1500 / 2000-M',
+        chips: [{ label: 'Arriendo y venta', border: red }, { label: 'Certificado ISO 17025', border: '#5b5b5b' }, { label: 'NFPA 70 NEC Clase I, Div. 2', border: '#5b5b5b' }],
+        desc: 'Multiplicador neumático de ciclo continuo con certificación NFPA 70 NEC Clase I, División 2 para zonas clasificadas.',
+        intro: 'Multiplicador neumático de ciclo continuo con certificación NFPA 70 NEC Clase I, División 2 para zonas clasificadas. Se entrega probado, con respaldo técnico y certificado de calibración ISO 17025.',
+        hasUnits: true,
+        keys: [{ label: 'RANGO DE TORQUE', value: spec.range }, { label: 'DRIVE SIZE', value: '1"' }, { label: 'VELOCIDAD / RÉGIMEN', value: '12.0 RPM' }, { label: 'PRECISIÓN / PESO', value: spec.weight }],
+        rows: [
+          { label: 'Rango de torque', value: spec.range }, { label: 'Drive size', value: '1"' }, { label: 'Velocidad / régimen', value: '12.0 RPM' },
+          { label: 'Precisión', value: '±3.0%' }, { label: 'Peso', value: spec.kg }, { label: 'Accionamiento', value: 'Neumático, ciclo continuo' },
+          { label: 'Certificación de seguridad', value: 'NFPA 70 NEC Clase I, División 2' }, { label: 'Calibración', value: 'Certificado ISO 17025' },
+          { label: 'Dimensiones (L × A × H)', value: '[POR DEFINIR]', missing: true }, { label: 'Consumo de aire', value: '[POR DEFINIR]', missing: true }
+        ],
+        photos: [
+          { src: '/assets/product.png', alt: 'Vista principal' }, { src: null, alt: 'Vista lateral' },
+          { src: null, alt: 'Detalle del cabezal' }, { src: null, alt: 'Equipo en faena' }, { src: null, alt: 'Kit completo' }
+        ],
+        quoteName: 'B-RAD Xtreme 1500 / 2000-M (700 – 4.700 Nm)', quoteSub: 'Disponible para Arriendo / Venta • Certificado ISO 17025'
+      },
+      durapac: {
+        eyebrow: 'LEVANTE HIDRÁULICO · DURAPAC', cat: 'Levante hidráulico', name: 'Durapac Safety Lock SDL 296PD',
+        chips: [{ label: 'Bloqueo mecánico seguro', border: red }, { label: '200 toneladas', border: '#5b5b5b' }, { label: 'Tracción motorizada', border: '#5b5b5b' }],
+        desc: 'Capacidad de levante: 200 Toneladas / Tracción motorizada, Gato hidráulico con bloqueo mecánico seguro, diseñado para el levante eficiente de camiones mineros y maquinaria pesada',
+        intro: 'Gato hidráulico con bloqueo mecánico seguro y tracción motorizada, diseñado para el levante eficiente de camiones mineros y maquinaria pesada. Capacidad de levante de 200 toneladas.',
+        hasUnits: false,
+        keys: [{ label: 'CAPACIDAD DE LEVANTE', value: '200 t' }, { label: 'MODELO', value: 'SDL 296PD' }, { label: 'TRACCIÓN', value: 'Motorizada' }, { label: 'BLOQUEO', value: 'Mecánico de seguridad' }],
+        rows: [
+          { label: 'Capacidad de levante', value: '200 toneladas' }, { label: 'Modelo', value: 'SDL 296PD' }, { label: 'Tipo', value: 'Gato hidráulico con bloqueo mecánico' },
+          { label: 'Tracción', value: 'Motorizada' }, { label: 'Aplicación', value: 'Camiones mineros y maquinaria pesada' },
+          { label: 'Carrera', value: '[POR DEFINIR]', missing: true }, { label: 'Presión de trabajo', value: '[POR DEFINIR]', missing: true }, { label: 'Peso', value: '[POR DEFINIR]', missing: true }
+        ],
+        photos: [
+          { src: '/assets/durapac_sdl.png', alt: 'Vista principal' }, { src: null, alt: 'Vista lateral' },
+          { src: null, alt: 'Detalle del bloqueo' }, { src: null, alt: 'Equipo en faena' }, { src: null, alt: 'Kit completo' }
+        ],
+        quoteName: 'Durapac Safety Lock SDL 296PD (200 t)', quoteSub: 'Levante hidráulico • Bloqueo mecánico seguro'
+      }
+    };
+    var pvP = prods[s.pvProd] || prods.brad;
+    var photoDefs = pvP.photos;
+    var ph = Math.min(s.photo, photoDefs.length - 1);
+    var isArr = s.page === 'arriendo';
+    var goTop = function () { try { window.scrollTo(0, 0); } catch (e) {} };
+    var arrNeedDefs = [{ id: 'todos', label: 'Todos (8)' }, { id: 'torque', label: 'Torque controlado' }, { id: 'levante', label: 'Levante hidráulico' }];
+    var techDefs = [{ id: 'todas', label: 'Todas las tecnologías' }, { id: 'bateria', label: 'Batería (B-RAD)' }, { id: 'neumaticos', label: 'Neumáticos' }, { id: 'electricos', label: 'Eléctricos (E-RAD)' }, { id: 'hidraulicos', label: 'Hidráulicos (TorsionX / MXTA)' }, { id: 'cilindros', label: 'Cilindros y gatas hidráulicas' }];
+    var at = Number(s.arrTorque) || 0;
     var cards = [0, 1, 2].map(function (i) {
       var on = s.picked === i;
       return {
         border: on ? '4px solid ' + red : '3px solid #6e6d6d',
         toggleBorder: on ? '1px solid #ee0019' : '3px solid #6e6d6d',
         ctaBg: on ? red : mid,
-        pick: function () { self.setState({ picked: i }); }
+        pick: function () { self.setState({ picked: i }); },
+        openFicha: function () { self.setState({ picked: i, ficha: i, pvProd: 'brad', photo: 0, pvTab: 'desc', menuOpen: false }); },
+        quote: function () {
+          var items = self.state.quoteItems.slice();
+          items.push({ key: Date.now() + '-' + i, name: 'B-RAD Xtreme 1500 / 2000-M (700 – 4.700 Nm)', sub: 'Disponible para Arriendo / Venta • Certificado ISO 17025' });
+          self.setState({ picked: i, quoteItems: items, quoteOpen: true, quoteSent: false });
+        }
       };
     });
     return {
+      isHome: !isArr,
+      isArr: isArr,
+      heroClass: isArr ? 'jr-hero-arr' : 'jr-hero-home',
+      heroLabel: isArr ? 'Arriendo de equipos de torque crítico y levante hidráulico' : 'Nueva serie B-RAD X',
+      lowerClass: isArr ? 'jr-lower-arr' : 'jr-lower',
+      arrCurrent: isArr ? 'page' : 'false',
+      arrLine: isArr ? '#d20f32' : 'transparent',
+      goHome: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ page: 'inicio', menuOpen: false }); goTop(); },
+      goArriendo: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ page: 'arriendo', menuOpen: false }); goTop(); },
+      goVenta: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ page: 'inicio', menuOpen: false, need: 'todos' }); try { var el = document.getElementById('finder-title'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (err) {} },
+      arrNeeds: arrNeedDefs.map(function (n) {
+        var on = s.arrNeed === n.id;
+        return { label: n.label, pressed: on ? 'true' : 'false', bg: on ? red : dark, border: on ? red : (n.id === 'torque' ? '#ee0019' : '#5b5b5b'), pick: function () { self.setState({ arrNeed: n.id }); } };
+      }),
+      techs: techDefs.map(function (n) {
+        var on = s.arrTech === n.id;
+        return { label: n.label, pressed: on ? 'true' : 'false', bg: on ? 'rgba(210,15,50,0.3)' : '#6e6d6d', border: on ? red : '#c1bebe', pick: function () { self.setState({ arrTech: n.id }); } };
+      }),
+      arrTorque: at,
+      arrTorqueLabel: at === 0 ? 'Todos' : (metric ? '≥ ' + fmt(at) + ' Nm' : '≥ ' + fmt(at * 0.7376) + ' ft-lb'),
+      onArrTorque: function (e) { self.setState({ arrTorque: Number(e.target.value) }); },
+      startRental: function () { self.setState({ quoteOpen: true, modality: 'arriendo', quoteSent: false }); },
+      reelPrev: function () { self.setState({ center: (self.state.center + 1) % 3 }); },
+      reelNext: function () { self.setState({ center: (self.state.center + 2) % 3 }); },
+      openDurapac: function () { self.setState({ ficha: 99, pvProd: 'durapac', photo: 0, pvTab: 'desc', menuOpen: false }); },
+      quoteDurapac: function () {
+        var items = self.state.quoteItems.slice();
+        items.push({ key: Date.now() + '-d', name: prods.durapac.quoteName, sub: prods.durapac.quoteSub });
+        self.setState({ quoteItems: items, quoteOpen: true, quoteSent: false });
+      },
+      pv: pvP,
       needs: needs,
       cards: cards,
       spec: spec,
@@ -514,9 +945,9 @@ class Component extends DCLogic {
         { logo: '/assets/logo_gedore.png', logoAlt: 'Gedore', logoW: 'calc(220 * var(--u))', title: 'Especialistas Certificados Gedore', desc: 'La potencia sin control es un riesgo. Nuestros especialistas cuentan con certificación directa de la fábrica para el ajuste, mantenimiento y calibración de torquímetros bajo la estricta norma internacional ABNT NBR ISO 6789:2019.', cta: 'Ver proceso de calibración', featured: false }
       ].map(function (a) {
         var f = false;
-        a.w = 'calc(340 * var(--u))';
+        a.w = 'max(280px, calc(340 * var(--u)))';
         a.h = f ? 'max(500px, calc(587 * var(--u)))' : 'max(440px, calc(504 * var(--u)))';
-        a.mt = 'calc(60 * var(--u))';
+        a.mt = '0px';
         a.stroke = f ? '#d20f32' : '#6e6d6d';
         a.pad = f ? 'calc(27 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u))' : 'calc(16 * var(--u)) calc(24 * var(--u)) calc(29 * var(--u))';
         a.logoH = f ? 'calc(134 * var(--u))' : 'calc(136 * var(--u))';
@@ -574,6 +1005,79 @@ class Component extends DCLogic {
       ],
       sent: s.sent,
       onSubmit: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ sent: true }); },
+      allyTrackRef: function (el) { self.allyTrack = el; },
+      allyOnScroll: function (e) {
+        var t = e.currentTarget, step = self.allyStep();
+        var idx = Math.round(t.scrollLeft / (step || 1));
+        if (t.scrollLeft >= t.scrollWidth - t.clientWidth - 2) idx = allyCount - 1;
+        if (idx !== self.state.allyIdx) self.setState({ allyIdx: idx });
+      },
+      allyPrev: function () { self.allyGo(-1); },
+      allyNext: function () { self.allyGo(1); },
+      allyPause: function () { self.allyPaused = true; },
+      allyResume: function () { self.allyPaused = false; },
+      allyDots: Array.apply(null, Array(allyCount)).map(function (_, k) {
+        var on = s.allyIdx === k;
+        return { label: 'Ir al aliado ' + (k + 1), current: on ? 'true' : 'false', w: on ? '28px' : '8px', bg: on ? '#d20f32' : '#6e6d6d', pick: function () { if (self.allyTrack) self.allyTrack.scrollTo({ left: k * self.allyStep() }); } };
+      }),
+      fichaOpen: s.ficha >= 0,
+      photos: photoDefs.map(function (p, k) {
+        var on = ph === k;
+        return { src: p.src, real: !!p.src, pending: !p.src, label: 'Ver ' + p.alt, pressed: on ? 'true' : 'false', border: on ? '#d20f32' : '#3a3a3a', pick: function () { self.setState({ photo: k }); } };
+      }),
+      photoSrc: photoDefs[ph].src,
+      photoAlt: photoDefs[ph].alt,
+      photoIsReal: !!photoDefs[ph].src,
+      photoIsPending: !photoDefs[ph].src,
+      photoCounter: (ph + 1) + ' / ' + photoDefs.length,
+      photoPrev: function () { self.setState({ photo: (self.state.photo + photoDefs.length - 1) % photoDefs.length }); },
+      photoNext: function () { self.setState({ photo: (self.state.photo + 1) % photoDefs.length }); },
+      pvTabs: [{ id: 'desc', label: 'DESCRIPCIÓN' }, { id: 'specs', label: 'ESPECIFICACIONES' }, { id: 'docs', label: 'DOCUMENTOS' }].map(function (t) {
+        var on = s.pvTab === t.id;
+        return { label: t.label, selected: on ? 'true' : 'false', border: on ? '#d20f32' : 'transparent', color: on ? '#ffffff' : '#a3a1a1', pick: function () { self.setState({ pvTab: t.id }); } };
+      }),
+      tabDesc: s.pvTab === 'desc',
+      tabSpecs: s.pvTab === 'specs',
+      tabDocs: s.pvTab === 'docs',
+      closeFicha: function () { self.setState({ ficha: -1 }); },
+      fichaQuote: function () {
+        var items = self.state.quoteItems.slice();
+        items.push({ key: Date.now() + '-f', name: pvP.quoteName, sub: pvP.quoteSub });
+        self.setState({ ficha: -1, quoteItems: items, quoteOpen: true, quoteSent: false });
+      },
+      fichaRows: pvP.rows.map(function (r, k) { r = Object.assign({}, r); r.bg = k % 2 === 0 ? '#2a2a2a' : 'transparent'; r.color = r.missing ? '#a3a1a1' : '#f5f5f5'; r.style = r.missing ? 'italic' : 'normal'; return r; }),
+      quoteOpen: s.quoteOpen,
+      openQuote: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ quoteOpen: true, menuOpen: false, quoteSent: false }); },
+      closeQuote: function () { self.setState({ quoteOpen: false }); },
+      quoteItems: s.quoteItems.map(function (it) {
+        return { name: it.name, sub: it.sub, remove: function () { self.setState({ quoteItems: self.state.quoteItems.filter(function (x) { return x.key !== it.key; }) }); } };
+      }),
+      quoteEmpty: s.quoteItems.length === 0,
+      quoteHasItems: s.quoteItems.length > 0,
+      clearQuote: function () { self.setState({ quoteItems: [] }); },
+      modalities: [
+        { id: 'arriendo', label: 'Arriendo por días / meses' },
+        { id: 'compra', label: 'Compra directa' },
+        { id: 'servicio', label: 'Calibración / servicio' }
+      ].map(function (o) {
+        var on = s.modality === o.id;
+        return { label: o.label, pressed: on ? 'true' : 'false', bg: on ? '#d20f32' : 'rgba(32,32,32,0.92)', border: on ? '#d20f32' : '#6e6d6d', pick: function () { self.setState({ modality: o.id }); } };
+      }),
+      branches: [
+        { id: 'antofagasta', label: 'Antofagasta' },
+        { id: 'calama', label: 'Calama' },
+        { id: 'santiago', label: 'Santiago' }
+      ].map(function (o) {
+        var on = s.branch === o.id;
+        return { label: o.label, pressed: on ? 'true' : 'false', bg: on ? '#d20f32' : 'rgba(32,32,32,0.92)', border: on ? '#d20f32' : '#6e6d6d', pick: function () { self.setState({ branch: o.id }); } };
+      }),
+      quoteSent: s.quoteSent,
+      onQuoteSubmit: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ quoteSent: true }); },
+      sendWhatsApp: function () {
+        var lines = ['Hola, quiero cotizar:'].concat(self.state.quoteItems.map(function (x) { return '• ' + x.name; }));
+        lines.push('Modalidad: ' + self.state.modality + ' · Sucursal: ' + self.state.branch);
+        try { window.open('https://wa.me/56931148732?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener'); } catch (err) {}
+      },
       menuOpen: s.menuOpen,
       headerBg: s.scrolled ? 'rgba(32,32,32,0.97)' : 'transparent',
       headerShadow: s.scrolled ? '0 6px 20px rgba(0,0,0,0.45)' : 'none',
