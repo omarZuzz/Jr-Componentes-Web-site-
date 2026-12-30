@@ -68,15 +68,14 @@ const CATEGORY_SLUG_TO_UI: Record<string, Categoria> = {
 };
 
 function brandToMarca(brand: BrandRow | null): Marca {
-  const n = brand?.name ?? '[MARCA 6]';
-  if (
-    n === 'RAD' ||
-    n === 'TorsionX' ||
-    n === 'Milwaukee' ||
-    n === 'Gedore' ||
-    n === 'Durapac'
-  )
-    return n;
+  const raw = brand?.name ?? '';
+  const n = raw.trim();
+  const lower = n.toLowerCase();
+  if (lower === 'rad') return 'RAD';
+  if (lower === 'torsionx') return 'TorsionX';
+  if (lower === 'milwaukee') return 'Milwaukee';
+  if (lower === 'gedore') return 'Gedore';
+  if (lower === 'durapac') return 'Durapac';
   return '[MARCA 6]';
 }
 

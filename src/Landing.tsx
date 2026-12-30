@@ -20,7 +20,7 @@ export default function Landing() {
           <Hero />
           <ModeBanners />
           <EquipmentFinder />
-          <FeaturedProductBanner productId="durapac-sdl-296pd" />
+          <FeaturedProductBanner productId="durapac" />
           <CertificationSection />
           <AlliesSection />
           <VideoReel />

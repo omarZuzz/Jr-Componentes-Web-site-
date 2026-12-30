@@ -1,9 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 
-// Dos botones-banner (venta / arriendo). El marco blanco viene en la imagen.
-// En /arriendo aun no existe ruta publica cuando este archivo nace, pero
-// App.tsx registra Route /arriendo. "Equipos para venta" hace scroll al
-// catalogo del inicio hasta que exista la vista de venta.
+// Dos banners-imagen (venta / arriendo). El titulo y las etiquetas vienen
+// dentro del PNG: aqui el componente solo encuadra la imagen como boton.
 export default function ModeBanners() {
   const navigate = useNavigate();
 
@@ -17,22 +15,23 @@ export default function ModeBanners() {
       style={{ padding: 'calc(32 * var(--u)) 16px calc(16 * var(--u))' }}
     >
       <div
-        className="mx-auto flex flex-wrap items-stretch justify-between"
+        className="mx-auto flex flex-wrap items-center justify-between"
         style={{
-          maxWidth: 'calc(1460 * var(--u))',
-          gap: 'calc(30 * var(--u))',
+          maxWidth: 'calc(1468 * var(--u))',
+          rowGap: 20,
+          columnGap: 'calc(15 * var(--u))',
         }}
       >
         <BannerButton
-          label="EQUIPOS PARA VENTA"
-          aria="Ver equipos para venta"
+          aria="Equipos para venta — stock disponible"
           image="/assets/banner_venta.png"
+          ratio="727 / 376"
           onClick={goVenta}
         />
         <BannerButton
-          label="EQUIPOS PARA ARRIENDO"
-          aria="Ver equipos para arriendo"
+          aria="Equipos para arriendo — soluciones a medida"
           image="/assets/banner_arriendo_eq.png"
+          ratio="726 / 376"
           onClick={goArriendo}
         />
       </div>
@@ -41,20 +40,18 @@ export default function ModeBanners() {
         .jr-mode-banner {
           position: relative;
           flex: 1 1 360px;
-          max-width: calc(725 * var(--u));
-          padding: 0 0 calc(40 * var(--u));
+          max-width: calc(727 * var(--u));
+          padding: 0;
           border: 0;
           background: transparent;
           cursor: pointer;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
+          display: block;
           transition: transform 300ms ease, filter 300ms ease;
         }
         .jr-mode-banner:hover,
         .jr-mode-banner:focus-visible {
           transform: translateY(-8px) scale(1.02);
-          filter: drop-shadow(0 18px 24px rgba(0,0,0,0.45));
+          filter: drop-shadow(0 18px 30px rgba(0,0,0,0.55));
         }
         .jr-mode-banner:focus-visible {
           outline: 2px solid #d20f32;
@@ -68,20 +65,23 @@ export default function ModeBanners() {
             transition: none;
           }
         }
+        @media (max-width: 760px) {
+          .jr-mode-banner { max-width: 100%; flex-basis: 100%; }
+        }
       `}</style>
     </section>
   );
 }
 
 function BannerButton({
-  label,
   aria,
   image,
+  ratio,
   onClick,
 }: {
-  label: string;
   aria: string;
   image: string;
+  ratio: string;
   onClick: () => void;
 }) {
   return (
@@ -96,34 +96,11 @@ function BannerButton({
         alt=""
         style={{
           width: '100%',
-          aspectRatio: '741 / 350',
+          aspectRatio: ratio,
           objectFit: 'contain',
           display: 'block',
         }}
       />
-      <span
-        style={{
-          position: 'absolute',
-          bottom: 0,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          whiteSpace: 'nowrap',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: 'max(48px, calc(69 * var(--u)))',
-          padding: '0 max(22px, calc(36 * var(--u)))',
-          background: '#d20f32',
-          borderRadius: 999,
-          color: '#ffffff',
-          fontFamily: 'Inter, sans-serif',
-          fontWeight: 700,
-          fontSize: 'max(16px, calc(30 * var(--u)))',
-          letterSpacing: '0.02em',
-        }}
-      >
-        {label}
-      </span>
     </button>
   );
 }
