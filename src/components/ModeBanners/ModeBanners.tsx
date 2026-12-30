@@ -24,13 +24,13 @@ export default function ModeBanners() {
       >
         <BannerButton
           aria="Equipos para venta — stock disponible"
-          image="/assets/banner_venta.png"
+          image="/assets/banner_venta_v2.png"
           ratio="727 / 376"
           onClick={goVenta}
         />
         <BannerButton
           aria="Equipos para arriendo — soluciones a medida"
-          image="/assets/banner_arriendo_eq.png"
+          image="/assets/banner_arriendo_eq_v2.png"
           ratio="726 / 376"
           onClick={goArriendo}
         />
